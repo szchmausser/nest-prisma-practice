@@ -1,4 +1,12 @@
-import { Controller } from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
+import { PracticeService } from './practice.service';
 
 @Controller('practice')
-export class PracticeController {}
+export class PracticeController {
+  constructor(private readonly practiceService: PracticeService) {}
+
+  @Get()
+  findAll() {
+    return this.practiceService.findAll();
+  }
+}
