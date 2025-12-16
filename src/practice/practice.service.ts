@@ -1,11 +1,11 @@
 // src/practice/practice.service.ts
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { User } from 'generated/prisma/client';
 
 @Injectable()
 export class PracticeService {
-  constructor(private prisma: PrismaService) { }
+  constructor(private prisma: PrismaService) {}
 
   // ==========================================
   // NIVEL 1: CONSULTAS BÁSICAS
@@ -1254,5 +1254,871 @@ export class PracticeService {
       last30Days,
       last90Days,
     };
+  }
+
+  // AGREGAR AL FINAL DE practice.service.ts (después del NIVEL 6)
+
+  // ==========================================
+  // NIVEL 7: RELACIONES - INCLUDE
+  // ==========================================
+
+  /**
+   * 7.1 Include básico - ONE-TO-ONE
+   * Obtener usuarios con sus perfiles
+   */
+  findUsersWithProfile() {
+    return this.prisma.user.findMany({
+      include: {
+        profile: true,
+      },
+    });
+  }
+
+  /**
+   * 7.2 Include básico - ONE-TO-MANY
+   * Obtener usuarios con todos sus posts
+   */
+  findUsersWithPosts() {
+    return this.prisma.user.findMany({
+      include: {
+        posts: true,
+      },
+    });
+  }
+
+  /**
+   * 7.3 Include múltiple
+   * Usuario con perfil Y posts
+   */
+  findUsersWithProfileAndPosts() {
+    return this.prisma.user.findMany({
+      include: {
+        profile: true,
+        posts: true,
+      },
+    });
+  }
+
+  /**
+   * 7.4 Include anidado (nested)
+   * Posts con sus comentarios
+   */
+  findPostsWithComments() {
+    return this.prisma.post.findMany({
+      include: {
+        comments: true,
+      },
+    });
+  }
+
+  /**
+   * 7.5 Include anidado múltiple nivel
+   * Usuario -> Posts -> Comentarios
+   */
+  findUsersWithPostsAndComments() {
+    return this.prisma.user.findMany({
+      include: {
+        posts: {
+          include: {
+            comments: true,
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 7.6 Include con filtros en la relación
+   * Usuarios con solo posts publicados
+   */
+  findUsersWithPublishedPosts() {
+    return this.prisma.user.findMany({
+      include: {
+        posts: {
+          where: {
+            published: true,
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 7.7 Include con ordenamiento en la relación
+   * Usuario con posts ordenados por views descendente
+   */
+  findUsersWithPostsOrderedByViews() {
+    return this.prisma.user.findMany({
+      include: {
+        posts: {
+          orderBy: {
+            viewCount: 'desc',
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 7.8 Include con paginación en la relación
+   * Usuario con solo sus últimos 3 posts
+   */
+  findUsersWithLast3Posts() {
+    return this.prisma.user.findMany({
+      include: {
+        posts: {
+          take: 3,
+          orderBy: {
+            createdAt: 'desc',
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 7.9 Include con múltiples filtros
+   * Usuario con posts publicados, ordenados, limitados
+   */
+  findUsersWithFilteredPosts() {
+    return this.prisma.user.findMany({
+      where: {
+        isActive: true,
+      },
+      include: {
+        posts: {
+          where: {
+            published: true,
+            viewCount: { gte: 100 },
+          },
+          orderBy: {
+            viewCount: 'desc',
+          },
+          take: 5,
+        },
+      },
+    });
+  }
+
+  /**
+   * 7.10 Include en findUnique
+   * Un usuario específico con todas sus relaciones
+   */
+  findUserWithRelations(userId: number) {
+    return this.prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        profile: true,
+        posts: {
+          include: {
+            comments: true,
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 7.11 Include con relaciones many-to-many
+   * Posts con sus categorías (a través de tabla intermedia)
+   */
+  findPostsWithCategories() {
+    return this.prisma.post.findMany({
+      include: {
+        postCategories: {
+          include: {
+            category: true,
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 7.12 Include many-to-many completo
+   * Usuarios con sus categorías de interés
+   */
+  findUsersWithCategories() {
+    return this.prisma.user.findMany({
+      include: {
+        categories: {
+          include: {
+            category: true,
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 7.13 Include bidireccional
+   * Post con autor y sus comentarios
+   */
+  findPostsWithAuthorAndComments() {
+    return this.prisma.post.findMany({
+      include: {
+        author: true,
+        comments: true,
+      },
+    });
+  }
+
+  /**
+   * 7.14 Include profundo (3+ niveles)
+   * Usuario -> Posts -> Comentarios, y Profile
+   */
+  findUsersDeepInclude() {
+    return this.prisma.user.findMany({
+      include: {
+        profile: true,
+        posts: {
+          include: {
+            comments: true,
+            postCategories: {
+              include: {
+                category: true,
+              },
+            },
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 7.15 Include con conteo
+   * Usuario con conteo de posts (sin traer los posts)
+   */
+  findUsersWithPostCount() {
+    return this.prisma.user.findMany({
+      include: {
+        _count: {
+          select: {
+            posts: true,
+          },
+        },
+      },
+    });
+  }
+
+  // ==========================================
+  // NIVEL 8: RELACIONES - SELECT
+  // ==========================================
+
+  /**
+   * 8.1 Select básico con relación
+   * Solo nombre y email del usuario, con su perfil completo
+   */
+  findUsersSelectWithProfile() {
+    return this.prisma.user.findMany({
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        profile: true,
+      },
+    });
+  }
+
+  /**
+   * 8.2 Select en la relación
+   * Usuario con solo algunos campos del perfil
+   */
+  findUsersWithProfileFields() {
+    return this.prisma.user.findMany({
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        profile: {
+          select: {
+            bio: true,
+            avatar: true,
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 8.3 Select con relación one-to-many
+   * Usuario con solo título y fecha de sus posts
+   */
+  findUsersWithPostTitles() {
+    return this.prisma.user.findMany({
+      select: {
+        id: true,
+        name: true,
+        posts: {
+          select: {
+            id: true,
+            title: true,
+            createdAt: true,
+            viewCount: true,
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 8.4 Select anidado
+   * Usuario -> Posts (título) -> Comentarios (content)
+   */
+  findUsersSelectNested() {
+    return this.prisma.user.findMany({
+      select: {
+        id: true,
+        name: true,
+        posts: {
+          select: {
+            id: true,
+            title: true,
+            comments: {
+              select: {
+                content: true,
+                authorName: true,
+                createdAt: true,
+              },
+            },
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 8.5 Select con filtros en relación
+   * Usuario con solo posts publicados, mostrando campos específicos
+   */
+  findUsersWithPublishedPostsSelect() {
+    return this.prisma.user.findMany({
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        posts: {
+          where: {
+            published: true,
+          },
+          select: {
+            title: true,
+            viewCount: true,
+            createdAt: true,
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 8.6 Select con conteo y datos
+   * Usuario con sus posts y el conteo total
+   */
+  findUsersWithPostsAndCount() {
+    return this.prisma.user.findMany({
+      select: {
+        id: true,
+        name: true,
+        _count: {
+          select: {
+            posts: true,
+          },
+        },
+        posts: {
+          select: {
+            id: true,
+            title: true,
+            published: true,
+          },
+          take: 5,
+          orderBy: {
+            createdAt: 'desc',
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 8.7 Select en relación many-to-many
+   * Post con nombres de categorías solamente
+   */
+  findPostsWithCategoryNames() {
+    return this.prisma.post.findMany({
+      select: {
+        id: true,
+        title: true,
+        postCategories: {
+          select: {
+            category: {
+              select: {
+                name: true,
+              },
+            },
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 8.8 Select optimizado para lista
+   * Solo datos esenciales para mostrar una lista
+   */
+  findPostsListView() {
+    return this.prisma.post.findMany({
+      where: {
+        published: true,
+      },
+      select: {
+        id: true,
+        title: true,
+        viewCount: true,
+        createdAt: true,
+        author: {
+          select: {
+            name: true,
+          },
+        },
+        _count: {
+          select: {
+            comments: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+  }
+
+  /**
+   * 8.9 Select para detalle completo
+   * Post individual con toda su información relacionada
+   */
+  findPostDetail(postId: number) {
+    return this.prisma.post.findUnique({
+      where: { id: postId },
+      select: {
+        id: true,
+        title: true,
+        content: true,
+        viewCount: true,
+        published: true,
+        createdAt: true,
+        updatedAt: true,
+        author: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            profile: {
+              select: {
+                avatar: true,
+                bio: true,
+              },
+            },
+          },
+        },
+        comments: {
+          select: {
+            id: true,
+            content: true,
+            authorName: true,
+            createdAt: true,
+          },
+          orderBy: {
+            createdAt: 'desc',
+          },
+        },
+        postCategories: {
+          select: {
+            category: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 8.12 Select con agregaciones
+   * Usuario con estadísticas de sus posts
+   */
+  async findUserWithStats(userId: number) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        _count: {
+          select: {
+            posts: true,
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException(`User with ID ${userId} not found`);
+    }
+
+    const postStats = await this.prisma.post.aggregate({
+      where: {
+        authorId: userId,
+        published: true,
+      },
+      _sum: {
+        viewCount: true,
+      },
+      _avg: {
+        viewCount: true,
+      },
+    });
+
+    return {
+      ...user,
+      stats: {
+        totalPosts: user._count.posts,
+        totalViews: postStats._sum.viewCount || 0,
+        avgViews: postStats._avg.viewCount || 0,
+      },
+    };
+  }
+
+  // ==========================================
+  // NIVEL 9: CREAR CON RELACIONES
+  // ==========================================
+
+  /**
+   * 9.1 Crear usuario con perfil (nested create)
+   * Crea User y Profile en una sola operación
+   */
+  createUserWithProfile(data: {
+    email: string;
+    name: string;
+    bio: string;
+    avatar?: string;
+  }) {
+    return this.prisma.user.create({
+      data: {
+        email: data.email,
+        name: data.name,
+        profile: {
+          create: {
+            bio: data.bio,
+            avatar: data.avatar,
+          },
+        },
+      },
+      include: {
+        profile: true,
+      },
+    });
+  }
+
+  /**
+   * 9.2 Crear post para usuario existente (connect)
+   * Conecta el post a un usuario que ya existe
+   */
+  createPostForUser(
+    userId: number,
+    data: {
+      title: string;
+      content: string;
+      published?: boolean;
+    },
+  ) {
+    return this.prisma.post.create({
+      data: {
+        title: data.title,
+        content: data.content,
+        published: data.published || false,
+        author: {
+          connect: { id: userId },
+        },
+      },
+      include: {
+        author: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 9.3 Crear usuario con posts (nested create múltiple)
+   * Crear usuario y varios posts al mismo tiempo
+   */
+  createUserWithPosts(data: {
+    email: string;
+    name: string;
+    posts: Array<{ title: string; content: string }>;
+  }) {
+    return this.prisma.user.create({
+      data: {
+        email: data.email,
+        name: data.name,
+        posts: {
+          create: data.posts,
+        },
+      },
+      include: {
+        posts: true,
+      },
+    });
+  }
+
+  /**
+   * 9.4 Crear post con comentarios
+   * Nested create en cadena
+   */
+  createPostWithComments(
+    userId: number,
+    data: {
+      title: string;
+      content: string;
+      comments: Array<{ content: string; authorName: string }>;
+    },
+  ) {
+    return this.prisma.post.create({
+      data: {
+        title: data.title,
+        content: data.content,
+        authorId: userId,
+        comments: {
+          create: data.comments,
+        },
+      },
+      include: {
+        comments: true,
+      },
+    });
+  }
+
+  /**
+   * 9.5 Crear relación many-to-many
+   * Crear post y conectar a categorías existentes
+   */
+  createPostWithCategories(
+    userId: number,
+    data: {
+      title: string;
+      content: string;
+      categoryIds: number[];
+    },
+  ) {
+    return this.prisma.post.create({
+      data: {
+        title: data.title,
+        content: data.content,
+        authorId: userId,
+        postCategories: {
+          create: data.categoryIds.map((categoryId) => ({
+            category: {
+              connect: { id: categoryId },
+            },
+          })),
+        },
+      },
+      include: {
+        postCategories: {
+          include: {
+            category: true,
+          },
+        },
+      },
+    });
+  }
+
+  // ==========================================
+  // NIVEL 10: ACTUALIZAR CON RELACIONES
+  // ==========================================
+
+  /**
+   * 10.1 Agregar perfil a usuario existente (create)
+   */
+  addProfileToUser(
+    userId: number,
+    data: {
+      bio: string;
+      avatar?: string;
+    },
+  ) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        profile: {
+          create: data,
+        },
+      },
+      include: {
+        profile: true,
+      },
+    });
+  }
+
+  /**
+   * 10.2 Actualizar perfil existente (update)
+   */
+  updateUserProfile(
+    userId: number,
+    data: {
+      bio?: string;
+      avatar?: string;
+    },
+  ) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        profile: {
+          update: data,
+        },
+      },
+      include: {
+        profile: true,
+      },
+    });
+  }
+
+  /**
+   * 10.3 Upsert en relación (crear o actualizar)
+   */
+  upsertUserProfile(
+    userId: number,
+    data: {
+      bio: string;
+      avatar?: string;
+    },
+  ) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        profile: {
+          upsert: {
+            create: data,
+            update: data,
+          },
+        },
+      },
+      include: {
+        profile: true,
+      },
+    });
+  }
+
+  /**
+   * 10.4 Agregar comentario a post existente
+   */
+  addCommentToPost(
+    postId: number,
+    data: {
+      content: string;
+      authorName: string;
+    },
+  ) {
+    return this.prisma.post.update({
+      where: { id: postId },
+      data: {
+        comments: {
+          create: data,
+        },
+      },
+      include: {
+        comments: {
+          orderBy: {
+            createdAt: 'desc',
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 10.5 Agregar categorías a post (many-to-many)
+   */
+  addCategoriesToPost(postId: number, categoryIds: number[]) {
+    return this.prisma.post.update({
+      where: { id: postId },
+      data: {
+        postCategories: {
+          create: categoryIds.map((categoryId) => ({
+            categoryId: categoryId,
+          })),
+        },
+      },
+      include: {
+        postCategories: {
+          include: {
+            category: true,
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 10.6 Eliminar categoría de post (disconnect)
+   */
+  removeCategoryFromPost(postId: number, categoryId: number) {
+    return this.prisma.postCategory.deleteMany({
+      where: {
+        postId: postId,
+        categoryId: categoryId,
+      },
+    });
+  }
+
+  /**
+   * 10.7 Reemplazar categorías de post
+   * Elimina las existentes y agrega nuevas
+   */
+  async replacePostCategories(postId: number, categoryIds: number[]) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.postCategory.deleteMany({
+        where: { postId },
+      });
+
+      await tx.postCategory.createMany({
+        data: categoryIds.map((categoryId) => ({
+          postId,
+          categoryId,
+        })),
+      });
+
+      return tx.post.findUnique({
+        where: { id: postId },
+        include: {
+          postCategories: {
+            include: {
+              category: true,
+            },
+          },
+        },
+      });
+    });
+  }
+
+  /**
+   * 10.11 Incrementar viewCount (operación atómica)
+   */
+  incrementPostViews(postId: number) {
+    return this.prisma.post.update({
+      where: { id: postId },
+      data: {
+        viewCount: {
+          increment: 1,
+        },
+      },
+    });
   }
 }

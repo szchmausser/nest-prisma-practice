@@ -5,12 +5,17 @@ import {
   Param,
   ParseIntPipe,
   ParseBoolPipe,
+  Put,
+  Post,
+  Body,
+  Patch,
+  Delete,
 } from '@nestjs/common';
 import { PracticeService } from './practice.service';
 
 @Controller('practice')
 export class PracticeController {
-  constructor(private readonly practiceService: PracticeService) { }
+  constructor(private readonly practiceService: PracticeService) {}
 
   // ==========================================
   // ENDPOINTS NIVEL 1 - BÁSICOS
@@ -660,5 +665,405 @@ export class PracticeController {
   @Get('stats/created-by-period')
   getUsersCreatedByPeriod() {
     return this.practiceService.getUsersCreatedByPeriod();
+  }
+
+  // AGREGAR AL FINAL DE practice.controller.ts (después del NIVEL 6)
+
+  // ==========================================
+  // NIVEL 7 - RELACIONES CON INCLUDE
+  // ==========================================
+
+  /**
+   * 7.1 Usuarios con sus perfiles (one-to-one)
+   */
+  @Get('relations/users-with-profile')
+  findUsersWithProfile() {
+    return this.practiceService.findUsersWithProfile();
+  }
+
+  /**
+   * 7.2 Usuarios con sus posts (one-to-many)
+   */
+  @Get('relations/users-with-posts')
+  findUsersWithPosts() {
+    return this.practiceService.findUsersWithPosts();
+  }
+
+  /**
+   * 7.3 Usuarios con perfil Y posts
+   */
+  @Get('relations/users-complete')
+  findUsersWithProfileAndPosts() {
+    return this.practiceService.findUsersWithProfileAndPosts();
+  }
+
+  /**
+   * 7.4 Posts con comentarios
+   */
+  @Get('relations/posts-with-comments')
+  findPostsWithComments() {
+    return this.practiceService.findPostsWithComments();
+  }
+
+  /**
+   * 7.5 Usuario con posts y comentarios (nested)
+   */
+  @Get('relations/users-nested')
+  findUsersWithPostsAndComments() {
+    return this.practiceService.findUsersWithPostsAndComments();
+  }
+
+  /**
+   * 7.6 Usuarios con solo posts publicados
+   */
+  @Get('relations/users-published-posts')
+  findUsersWithPublishedPosts() {
+    return this.practiceService.findUsersWithPublishedPosts();
+  }
+
+  /**
+   * 7.7 Usuarios con posts ordenados por views
+   */
+  @Get('relations/users-posts-by-views')
+  findUsersWithPostsOrderedByViews() {
+    return this.practiceService.findUsersWithPostsOrderedByViews();
+  }
+
+  /**
+   * 7.8 Usuarios con últimos 3 posts
+   */
+  @Get('relations/users-last-3-posts')
+  findUsersWithLast3Posts() {
+    return this.practiceService.findUsersWithLast3Posts();
+  }
+
+  /**
+   * 7.9 Usuarios con posts filtrados y paginados
+   */
+  @Get('relations/users-filtered-posts')
+  findUsersWithFilteredPosts() {
+    return this.practiceService.findUsersWithFilteredPosts();
+  }
+
+  /**
+   * 7.10 Usuario específico con todas sus relaciones
+   */
+  @Get('relations/user/:id/complete')
+  findUserWithRelations(@Param('id', ParseIntPipe) userId: number) {
+    return this.practiceService.findUserWithRelations(userId);
+  }
+
+  /**
+   * 7.11 Posts con categorías (many-to-many)
+   */
+  @Get('relations/posts-with-categories')
+  findPostsWithCategories() {
+    return this.practiceService.findPostsWithCategories();
+  }
+
+  /**
+   * 7.12 Usuarios con sus categorías de interés
+   */
+  @Get('relations/users-with-categories')
+  findUsersWithCategories() {
+    return this.practiceService.findUsersWithCategories();
+  }
+
+  /**
+   * 7.13 Posts con autor y comentarios (bidireccional)
+   */
+  @Get('relations/posts-complete')
+  findPostsWithAuthorAndComments() {
+    return this.practiceService.findPostsWithAuthorAndComments();
+  }
+
+  /**
+   * 7.14 Include profundo (3+ niveles)
+   */
+  @Get('relations/users-deep')
+  findUsersDeepInclude() {
+    return this.practiceService.findUsersDeepInclude();
+  }
+
+  /**
+   * 7.15 Usuarios con conteo de posts
+   */
+  @Get('relations/users-post-count')
+  findUsersWithPostCount() {
+    return this.practiceService.findUsersWithPostCount();
+  }
+
+  // ==========================================
+  // NIVEL 8 - RELACIONES CON SELECT
+  // ==========================================
+
+  /**
+   * 8.1 Usuarios con campos específicos y perfil
+   */
+  @Get('select/users-with-profile')
+  findUsersSelectWithProfile() {
+    return this.practiceService.findUsersSelectWithProfile();
+  }
+
+  /**
+   * 8.2 Usuarios con campos específicos del perfil
+   */
+  @Get('select/users-profile-fields')
+  findUsersWithProfileFields() {
+    return this.practiceService.findUsersWithProfileFields();
+  }
+
+  /**
+   * 8.3 Usuarios con títulos de posts
+   */
+  @Get('select/users-post-titles')
+  findUsersWithPostTitles() {
+    return this.practiceService.findUsersWithPostTitles();
+  }
+
+  /**
+   * 8.4 Select anidado (posts y comentarios)
+   */
+  @Get('select/users-nested')
+  findUsersSelectNested() {
+    return this.practiceService.findUsersSelectNested();
+  }
+
+  /**
+   * 8.5 Usuarios con posts publicados (select)
+   */
+  @Get('select/users-published-posts')
+  findUsersWithPublishedPostsSelect() {
+    return this.practiceService.findUsersWithPublishedPostsSelect();
+  }
+
+  /**
+   * 8.6 Usuarios con posts y conteo
+   */
+  @Get('select/users-posts-count')
+  findUsersWithPostsAndCount() {
+    return this.practiceService.findUsersWithPostsAndCount();
+  }
+
+  /**
+   * 8.7 Posts con nombres de categorías
+   */
+  @Get('select/posts-category-names')
+  findPostsWithCategoryNames() {
+    return this.practiceService.findPostsWithCategoryNames();
+  }
+
+  /**
+   * 8.8 Vista de lista optimizada de posts
+   */
+  @Get('select/posts-list')
+  findPostsListView() {
+    return this.practiceService.findPostsListView();
+  }
+
+  /**
+   * 8.9 Detalle completo de post
+   */
+  @Get('select/post/:id/detail')
+  findPostDetail(@Param('id', ParseIntPipe) postId: number) {
+    return this.practiceService.findPostDetail(postId);
+  }
+
+  /**
+   * 8.12 Usuario con estadísticas de posts
+   */
+  @Get('select/user/:id/stats')
+  findUserWithStats(@Param('id', ParseIntPipe) userId: number) {
+    return this.practiceService.findUserWithStats(userId);
+  }
+
+  // ==========================================
+  // NIVEL 9 - CREAR CON RELACIONES
+  // ==========================================
+
+  /**
+   * 9.1 Crear usuario con perfil
+   * POST /practice/create/user-with-profile
+   * Body: { email, name, bio, avatar? }
+   */
+  @Post('create/user-with-profile')
+  createUserWithProfile(
+    @Body() data: { email: string; name: string; bio: string; avatar?: string },
+  ) {
+    return this.practiceService.createUserWithProfile(data);
+  }
+
+  /**
+   * 9.2 Crear post para usuario existente
+   * POST /practice/create/post/:userId
+   * Body: { title, content, published? }
+   */
+  @Post('create/post/:userId')
+  createPostForUser(
+    @Param('userId', ParseIntPipe) userId: number,
+    @Body()
+    data: {
+      title: string;
+      content: string;
+      published?: boolean;
+    },
+  ) {
+    return this.practiceService.createPostForUser(userId, data);
+  }
+
+  /**
+   * 9.3 Crear usuario con posts
+   * POST /practice/create/user-with-posts
+   * Body: { email, name, posts: [{title, content}] }
+   */
+  @Post('create/user-with-posts')
+  createUserWithPosts(
+    @Body()
+    data: {
+      email: string;
+      name: string;
+      posts: Array<{ title: string; content: string }>;
+    },
+  ) {
+    return this.practiceService.createUserWithPosts(data);
+  }
+
+  /**
+   * 9.4 Crear post con comentarios
+   * POST /practice/create/post-with-comments/:userId
+   * Body: { title, content, comments: [{content, authorName}] }
+   */
+  @Post('create/post-with-comments/:userId')
+  createPostWithComments(
+    @Param('userId', ParseIntPipe) userId: number,
+    @Body()
+    data: {
+      title: string;
+      content: string;
+      comments: Array<{ content: string; authorName: string }>;
+    },
+  ) {
+    return this.practiceService.createPostWithComments(userId, data);
+  }
+
+  /**
+   * 9.5 Crear post con categorías (many-to-many)
+   * POST /practice/create/post-with-categories/:userId
+   * Body: { title, content, categoryIds: [1,2,3] }
+   */
+  @Post('create/post-with-categories/:userId')
+  createPostWithCategories(
+    @Param('userId', ParseIntPipe) userId: number,
+    @Body()
+    data: {
+      title: string;
+      content: string;
+      categoryIds: number[];
+    },
+  ) {
+    return this.practiceService.createPostWithCategories(userId, data);
+  }
+
+  // ==========================================
+  // NIVEL 10 - ACTUALIZAR CON RELACIONES
+  // ==========================================
+
+  /**
+   * 10.1 Agregar perfil a usuario
+   * PATCH /practice/update/user/:id/add-profile
+   * Body: { bio, avatar? }
+   */
+  @Patch('update/user/:id/add-profile')
+  addProfileToUser(
+    @Param('id', ParseIntPipe) userId: number,
+    @Body() data: { bio: string; avatar?: string },
+  ) {
+    return this.practiceService.addProfileToUser(userId, data);
+  }
+
+  /**
+   * 10.2 Actualizar perfil existente
+   * PATCH /practice/update/user/:id/profile
+   * Body: { bio?, avatar? }
+   */
+  @Patch('update/user/:id/profile')
+  updateUserProfile(
+    @Param('id', ParseIntPipe) userId: number,
+    @Body() data: { bio?: string; avatar?: string },
+  ) {
+    return this.practiceService.updateUserProfile(userId, data);
+  }
+
+  /**
+   * 10.3 Upsert perfil (crear o actualizar)
+   * PUT /practice/update/user/:id/profile
+   * Body: { bio, avatar? }
+   */
+  @Put('update/user/:id/profile')
+  upsertUserProfile(
+    @Param('id', ParseIntPipe) userId: number,
+    @Body() data: { bio: string; avatar?: string },
+  ) {
+    return this.practiceService.upsertUserProfile(userId, data);
+  }
+
+  /**
+   * 10.4 Agregar comentario a post
+   * POST /practice/update/post/:id/comment
+   * Body: { content, authorName }
+   */
+  @Post('update/post/:id/comment')
+  addCommentToPost(
+    @Param('id', ParseIntPipe) postId: number,
+    @Body() data: { content: string; authorName: string },
+  ) {
+    return this.practiceService.addCommentToPost(postId, data);
+  }
+
+  /**
+   * 10.5 Agregar categorías a post
+   * POST /practice/update/post/:id/categories
+   * Body: { categoryIds: [1,2,3] }
+   */
+  @Post('update/post/:id/categories')
+  addCategoriesToPost(
+    @Param('id', ParseIntPipe) postId: number,
+    @Body() data: { categoryIds: number[] },
+  ) {
+    return this.practiceService.addCategoriesToPost(postId, data.categoryIds);
+  }
+
+  /**
+   * 10.6 Eliminar categoría de post
+   * DELETE /practice/update/post/:postId/category/:categoryId
+   */
+  @Delete('update/post/:postId/category/:categoryId')
+  removeCategoryFromPost(
+    @Param('postId', ParseIntPipe) postId: number,
+    @Param('categoryId', ParseIntPipe) categoryId: number,
+  ) {
+    return this.practiceService.removeCategoryFromPost(postId, categoryId);
+  }
+
+  /**
+   * 10.7 Reemplazar categorías de post
+   * PUT /practice/update/post/:id/categories
+   * Body: { categoryIds: [4,5,6] }
+   */
+  @Put('update/post/:id/categories')
+  replacePostCategories(
+    @Param('id', ParseIntPipe) postId: number,
+    @Body() data: { categoryIds: number[] },
+  ) {
+    return this.practiceService.replacePostCategories(postId, data.categoryIds);
+  }
+
+  /**
+   * 10.11 Incrementar views de post
+   * POST /practice/update/post/:id/increment-views
+   */
+  @Post('update/post/:id/increment-views')
+  incrementPostViews(@Param('id', ParseIntPipe) postId: number) {
+    return this.practiceService.incrementPostViews(postId);
   }
 }

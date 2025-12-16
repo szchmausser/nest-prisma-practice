@@ -743,21 +743,25 @@ curl http://localhost:3000/practice/stats/created-by-period
 ### Métodos Principales de Consulta
 
 #### `findMany()`
+
 - **Propósito:** Retorna múltiples registros que coinciden con los filtros
 - **Uso típico:** Listar usuarios con filtros opcionales
 - **Ejemplo:** `prisma.user.findMany({ where: { isActive: true } })`
 
 #### `findUnique()`
+
 - **Propósito:** Retorna un único registro basado en un campo único
 - **Uso típico:** Buscar por ID, email u otro campo único
 - **Ejemplo:** `prisma.user.findUnique({ where: { id: 1 } })`
 
 #### `findFirst()`
+
 - **Propósito:** Retorna el primer registro que coincide con los filtros
 - **Uso típico:** Obtener el registro más antiguo/reciente ordenado
 - **Ejemplo:** `prisma.user.findFirst({ orderBy: { createdAt: 'desc' } })`
 
 #### `findMany()` con `select`
+
 - **Propósito:** Retorna solo campos específicos
 - **Uso típico:** Optimizar consultas retornando solo datos necesarios
 - **Ejemplo:** `prisma.user.findMany({ select: { id: true, name: true } })`
@@ -765,6 +769,7 @@ curl http://localhost:3000/practice/stats/created-by-period
 ### Métodos de Conteo
 
 #### `count()`
+
 - **Propósito:** Cuenta el número de registros que coinciden con los filtros
 - **Uso típico:** Obtener totales para paginación o estadísticas
 - **Ejemplo:** `prisma.user.count({ where: { isActive: true } })`
@@ -772,6 +777,7 @@ curl http://localhost:3000/practice/stats/created-by-period
 ### Métodos de Agregación
 
 #### `aggregate()`
+
 - **Propósito:** Realiza cálculos matemáticos sobre los datos
 - **Operaciones disponibles:** `_count`, `_sum`, `_avg`, `_min`, `_max`
 - **Uso típico:** Estadísticas de edad, sumas, promedios
@@ -780,6 +786,7 @@ curl http://localhost:3000/practice/stats/created-by-period
 ### Métodos de Agrupamiento
 
 #### `groupBy()`
+
 - **Propósito:** Agrupa registros por campos y aplica agregaciones
 - **Uso típico:** Estadísticas por categorías, conteos por grupos
 - **Ejemplo:** `prisma.user.groupBy({ by: ['isActive'], _count: true })`
@@ -787,73 +794,79 @@ curl http://localhost:3000/practice/stats/created-by-period
 ### Cláusulas Principales
 
 #### `where`
+
 - **Propósito:** Filtra registros según condiciones
 - **Operadores:** `gt`, `gte`, `lt`, `lte`, `not`, `in`, `notIn`, `contains`, `startsWith`, `endsWith`
 - **Lógicos:** `AND`, `OR`, `NOT`
 - **Ejemplo:** `{ where: { age: { gt: 18 }, isActive: true } }`
 
 #### `orderBy`
+
 - **Propósito:** Ordena los resultados
 - **Formato simple:** `{ orderBy: { age: 'asc' } }`
 - **Formato múltiple:** `{ orderBy: [{ isActive: 'desc' }, { age: 'asc' }] }`
 - **Direcciones:** `'asc'` (ascendente), `'desc'` (descendente)
 
 #### `skip` y `take`
+
 - **Propósito:** Implementa paginación
 - **skip:** Número de registros a saltar (OFFSET)
 - **take:** Número de registros a tomar (LIMIT)
 - **Ejemplo:** `{ skip: 10, take: 5 }`
 
 #### `cursor`
+
 - **Propósito:** Implementa cursor-based pagination
 - **Uso:** Más eficiente para grandes datasets
 - **Ejemplo:** `{ cursor: { id: 100 }, take: 10 }`
 
 #### `select`
+
 - **Propósito:** Selecciona campos específicos
 - **Inclusión:** `{ select: { name: true, email: true } }`
 - **Exclusión:** `{ select: { password: false } }`
 
 #### `include`
+
 - **Propósito:** Incluye relaciones de otros modelos
 - **Uso:** Carga datos relacionados en una sola consulta
 - **Ejemplo:** `{ include: { posts: true } }`
 
 ### Operadores de Comparación
 
-| Operador | Descripción | Ejemplo |
-|----------|-------------|---------|
-| `equals` | Igualdad exacta | `{ age: 30 }` |
-| `gt` | Mayor que | `{ age: { gt: 30 } }` |
-| `gte` | Mayor o igual | `{ age: { gte: 30 } }` |
-| `lt` | Menor que | `{ age: { lt: 30 } }` |
-| `lte` | Menor o igual | `{ age: { lte: 30 } }` |
-| `not` | Diferente de | `{ age: { not: 30 } }` |
-| `in` | En lista | `{ age: { in: [20, 30, 40] } }` |
-| `notIn` | No en lista | `{ age: { notIn: [20, 30, 40] } }` |
+| Operador | Descripción     | Ejemplo                            |
+| -------- | --------------- | ---------------------------------- |
+| `equals` | Igualdad exacta | `{ age: 30 }`                      |
+| `gt`     | Mayor que       | `{ age: { gt: 30 } }`              |
+| `gte`    | Mayor o igual   | `{ age: { gte: 30 } }`             |
+| `lt`     | Menor que       | `{ age: { lt: 30 } }`              |
+| `lte`    | Menor o igual   | `{ age: { lte: 30 } }`             |
+| `not`    | Diferente de    | `{ age: { not: 30 } }`             |
+| `in`     | En lista        | `{ age: { in: [20, 30, 40] } }`    |
+| `notIn`  | No en lista     | `{ age: { notIn: [20, 30, 40] } }` |
 
 ### Operadores de Texto
 
-| Operador | Descripción | Ejemplo |
-|----------|-------------|---------|
-| `contains` | Contiene texto | `{ name: { contains: "Juan" } }` |
-| `startsWith` | Comienza con | `{ name: { startsWith: "Mar" } }` |
-| `endsWith` | Termina con | `{ name: { endsWith: "ía" } }` |
+| Operador              | Descripción               | Ejemplo                                               |
+| --------------------- | ------------------------- | ----------------------------------------------------- |
+| `contains`            | Contiene texto            | `{ name: { contains: "Juan" } }`                      |
+| `startsWith`          | Comienza con              | `{ name: { startsWith: "Mar" } }`                     |
+| `endsWith`            | Termina con               | `{ name: { endsWith: "ía" } }`                        |
 | `mode: 'insensitive'` | Sin mayúsculas/minúsculas | `{ name: { contains: "juan", mode: 'insensitive' } }` |
 
 ### Operadores Lógicos
 
-| Operador | Descripción | Ejemplo |
-|----------|-------------|---------|
-| `AND` | Todas las condiciones | `{ AND: [{ isActive: true }, { age: { gt: 18 } }] }` |
-| `OR` | Al menos una condición | `{ OR: [{ age: { lt: 25 } }, { age: { gt: 60 } }] }` |
-| `NOT` | Niega condición | `{ NOT: { isActive: false } }` |
+| Operador | Descripción            | Ejemplo                                              |
+| -------- | ---------------------- | ---------------------------------------------------- |
+| `AND`    | Todas las condiciones  | `{ AND: [{ isActive: true }, { age: { gt: 18 } }] }` |
+| `OR`     | Al menos una condición | `{ OR: [{ age: { lt: 25 } }, { age: { gt: 60 } }] }` |
+| `NOT`    | Niega condición        | `{ NOT: { isActive: false } }`                       |
 
 ### Valores Especiales
 
-| Operador | Descripción | Ejemplo |
-|----------|-------------|---------|
-| `null` | Valor nulo | `{ age: null }` |
+| Operador        | Descripción   | Ejemplo                  |
+| --------------- | ------------- | ------------------------ |
+| `null`          | Valor nulo    | `{ age: null }`          |
 | `{ not: null }` | Valor no nulo | `{ age: { not: null } }` |
 
 ---
@@ -914,20 +927,24 @@ curl http://localhost:3000/practice/stats/created-by-period
 ## Convenciones de Nomenclatura Utilizadas
 
 ### Métodos del Controlador
+
 - **Prefijos:** `find`, `get`, `count` para indicar el tipo de operación
 - **Sufijos:** `Users`, `By...`, `Ordered`, `Paginated` para indicar el resultado
 - **Ejemplos:** `findActiveUsers()`, `getAverageAge()`, `countAllUsers()`
 
 ### Métodos del Servicio
+
 - **Misma convención** que el controlador para mantener consistencia
 - **Correlación 1:1** con los métodos del controlador
 
 ### Endpoints
+
 - **Formato:** `/practice/{categoria}/{accion}`
 - **Categorías:** `all`, `user`, `active`, `email`, `ordered`, `paginated`, `stats`
 - **Acciones:** Descriptivas y en inglés (snake_case)
 
 ### Parámetros
+
 - **Ruta (`:param`):** Obligatorios, usados para IDs o valores específicos
 - **Query (`?param=value`):** Opcionales, usados para filtros y configuración
 
@@ -941,3 +958,1258 @@ curl http://localhost:3000/practice/stats/created-by-period
 4. **Nomenclatura consistente:** Convenciones claras y predecibles
 5. **Flexibilidad:** Parámetros opcionales y filtros dinámicos donde es apropiado
 6. **Optimización:** Uso de `select`, `skip/take`, `cursor` para consultas eficientes
+
+# Documentación de Endpoints - Practice API (Continuación)
+
+---
+
+## EVOLUCIÓN DEL SCHEMA: AGREGANDO RELACIONES
+
+### Contexto
+
+Hasta el Nivel 6, trabajamos únicamente con la tabla `User`. A partir del Nivel 7, expandimos nuestro schema para incluir **relaciones entre tablas**, lo que nos permite practicar consultas más complejas y realistas.
+
+### Nuevo Schema con Relaciones
+
+El schema actualizado incluye las siguientes tablas y relaciones:
+
+```prisma
+// Usuario (tabla base existente)
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  name      String?
+  age       Int?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // NUEVAS RELACIONES
+  posts     Post[]         // One-to-many: Un usuario tiene muchos posts
+  profile   Profile?       // One-to-one: Un usuario tiene un perfil
+  categories UserCategory[] // Many-to-many: Usuario con categorías de interés
+}
+
+// NUEVA: Perfil (one-to-one con User)
+model Profile {
+  id        Int      @id @default(autoincrement())
+  bio       String?
+  avatar    String?
+  userId    Int      @unique  // @unique hace que sea one-to-one
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// NUEVA: Posts (one-to-many con User)
+model Post {
+  id          Int       @id @default(autoincrement())
+  title       String
+  content     String?
+  published   Boolean   @default(false)
+  viewCount   Int       @default(0)
+  authorId    Int
+  author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  comments       Comment[]      // One-to-many: Post tiene comentarios
+  postCategories PostCategory[] // Many-to-many: Post con categorías
+}
+
+// NUEVA: Comentarios (one-to-many con Post)
+model Comment {
+  id         Int      @id @default(autoincrement())
+  content    String
+  postId     Int
+  post       Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorName String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// NUEVA: Categorías
+model Category {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  posts PostCategory[] // Many-to-many con Posts
+  users UserCategory[] // Many-to-many con Users
+}
+
+// NUEVA: Tabla intermedia Post-Category (many-to-many)
+model PostCategory {
+  id         Int      @id @default(autoincrement())
+  postId     Int
+  categoryId Int
+  post       Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  assignedAt DateTime @default(now())
+
+  @@unique([postId, categoryId])
+}
+
+// NUEVA: Tabla intermedia User-Category (many-to-many)
+model UserCategory {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  categoryId Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  assignedAt DateTime @default(now())
+
+  @@unique([userId, categoryId])
+}
+```
+
+### Tipos de Relaciones Implementadas
+
+#### 1. **One-to-One** (Usuario ↔ Perfil)
+
+- Un usuario tiene exactamente un perfil
+- Un perfil pertenece a exactamente un usuario
+- Se implementa con `@unique` en la foreign key
+
+#### 2. **One-to-Many** (Usuario → Posts, Post → Comentarios)
+
+- Un usuario puede tener muchos posts
+- Un post pertenece a un solo usuario
+- Un post puede tener muchos comentarios
+- Un comentario pertenece a un solo post
+
+#### 3. **Many-to-Many** (Posts ↔ Categorías, Usuarios ↔ Categorías)
+
+- Un post puede tener múltiples categorías
+- Una categoría puede estar en múltiples posts
+- Se implementa con tabla intermedia explícita
+
+### Datos de Ejemplo
+
+Los datos de ejemplo incluyen:
+
+- **27 usuarios** (ya existentes desde Nivel 1-6)
+- **5 perfiles** asociados a los primeros 5 usuarios
+- **5 categorías**: Tecnología, Diseño, Negocios, Educación, Lifestyle
+- **11 posts** distribuidos entre los primeros 5 usuarios
+- **13 comentarios** en varios posts
+- **Relaciones many-to-many** establecidas entre posts y categorías
+
+**Ejemplo de datos:**
+
+- Juan Pérez (userId=1) tiene 3 posts sobre TypeScript y Prisma
+- María González (userId=2) tiene 2 posts sobre diseño UX
+- Carlos Rodríguez (userId=3) tiene 2 posts sobre gestión de equipos
+- Algunos posts están publicados (`published=true`), otros son borradores
+- Los posts tienen diferentes cantidades de vistas (`viewCount`)
+
+---
+
+## NIVEL 7 - RELACIONES CON INCLUDE
+
+El operador `include` trae **todos los campos** de las relaciones especificadas.
+
+### 7.1 Usuarios con sus perfiles (one-to-one)
+
+- **Método del controlador:** `findUsersWithProfile()`
+- **Endpoint:** `GET /practice/relations/users-with-profile`
+- **Descripción:** Retorna usuarios con sus perfiles completos (relación one-to-one)
+- **Concepto:** Include básico en relación one-to-one
+
+```bash
+curl http://localhost:3000/practice/relations/users-with-profile
+```
+
+**Resultado esperado:**
+
+```json
+[
+  {
+    "id": 1,
+    "email": "juan.perez@email.com",
+    "name": "Juan Pérez",
+    "age": 28,
+    "isActive": true,
+    "profile": {
+      "id": 1,
+      "bio": "Desarrollador Full Stack apasionado por la tecnología",
+      "avatar": "https://avatar.com/juan.jpg",
+      "userId": 1
+    }
+  }
+]
+```
+
+---
+
+### 7.2 Usuarios con sus posts (one-to-many)
+
+- **Método del controlador:** `findUsersWithPosts()`
+- **Endpoint:** `GET /practice/relations/users-with-posts`
+- **Descripción:** Retorna usuarios con todos sus posts (relación one-to-many)
+- **Concepto:** Include básico en relación one-to-many
+
+```bash
+curl http://localhost:3000/practice/relations/users-with-posts
+```
+
+---
+
+### 7.3 Usuarios con perfil Y posts
+
+- **Método del controlador:** `findUsersWithProfileAndPosts()`
+- **Endpoint:** `GET /practice/relations/users-complete`
+- **Descripción:** Include múltiple - trae perfil y posts del usuario
+- **Concepto:** Múltiples relaciones en un solo query
+
+```bash
+curl http://localhost:3000/practice/relations/users-complete
+```
+
+---
+
+### 7.4 Posts con comentarios
+
+- **Método del controlador:** `findPostsWithComments()`
+- **Endpoint:** `GET /practice/relations/posts-with-comments`
+- **Descripción:** Posts con sus comentarios anidados
+- **Concepto:** Include anidado simple
+
+```bash
+curl http://localhost:3000/practice/relations/posts-with-comments
+```
+
+---
+
+### 7.5 Usuario con posts y comentarios (nested)
+
+- **Método del controlador:** `findUsersWithPostsAndComments()`
+- **Endpoint:** `GET /practice/relations/users-nested`
+- **Descripción:** Usuario → Posts → Comentarios (3 niveles de profundidad)
+- **Concepto:** Include anidado múltiple nivel
+
+```bash
+curl http://localhost:3000/practice/relations/users-nested
+```
+
+---
+
+### 7.6 Usuarios con solo posts publicados
+
+- **Método del controlador:** `findUsersWithPublishedPosts()`
+- **Endpoint:** `GET /practice/relations/users-published-posts`
+- **Descripción:** Include con filtro `where` en la relación
+- **Concepto:** Filtrar datos relacionados
+
+```bash
+curl http://localhost:3000/practice/relations/users-published-posts
+```
+
+---
+
+### 7.7 Usuarios con posts ordenados por views
+
+- **Método del controlador:** `findUsersWithPostsOrderedByViews()`
+- **Endpoint:** `GET /practice/relations/users-posts-by-views`
+- **Descripción:** Posts ordenados por número de vistas descendente
+- **Concepto:** Ordenamiento en relaciones
+
+```bash
+curl http://localhost:3000/practice/relations/users-posts-by-views
+```
+
+---
+
+### 7.8 Usuarios con últimos 3 posts
+
+- **Método del controlador:** `findUsersWithLast3Posts()`
+- **Endpoint:** `GET /practice/relations/users-last-3-posts`
+- **Descripción:** Paginación en relaciones - solo últimos 3 posts por usuario
+- **Concepto:** Limitación con `take` en relaciones
+
+```bash
+curl http://localhost:3000/practice/relations/users-last-3-posts
+```
+
+---
+
+### 7.9 Usuarios con posts filtrados y paginados
+
+- **Método del controlador:** `findUsersWithFilteredPosts()`
+- **Endpoint:** `GET /practice/relations/users-filtered-posts`
+- **Descripción:** Combina where, orderBy y take en relaciones
+- **Concepto:** Filtrado complejo en relaciones
+
+```bash
+curl http://localhost:3000/practice/relations/users-filtered-posts
+```
+
+---
+
+### 7.10 Usuario específico con todas sus relaciones
+
+- **Método del controlador:** `findUserWithRelations()`
+- **Endpoint:** `GET /practice/relations/user/:id/complete`
+- **Descripción:** Un usuario con perfil, posts y comentarios de posts
+- **Concepto:** Include completo en findUnique
+
+```bash
+curl http://localhost:3000/practice/relations/user/1/complete
+```
+
+---
+
+### 7.11 Posts con categorías (many-to-many)
+
+- **Método del controlador:** `findPostsWithCategories()`
+- **Endpoint:** `GET /practice/relations/posts-with-categories`
+- **Descripción:** Posts con categorías a través de tabla intermedia
+- **Concepto:** Relación many-to-many con tabla intermedia explícita
+
+```bash
+curl http://localhost:3000/practice/relations/posts-with-categories
+```
+
+---
+
+### 7.12 Usuarios con sus categorías de interés
+
+- **Método del controlador:** `findUsersWithCategories()`
+- **Endpoint:** `GET /practice/relations/users-with-categories`
+- **Descripción:** Usuarios con categorías many-to-many
+- **Concepto:** Many-to-many desde el otro lado de la relación
+
+```bash
+curl http://localhost:3000/practice/relations/users-with-categories
+```
+
+---
+
+### 7.13 Posts con autor y comentarios (bidireccional)
+
+- **Método del controlador:** `findPostsWithAuthorAndComments()`
+- **Endpoint:** `GET /practice/relations/posts-complete`
+- **Descripción:** Post con relación hacia arriba (autor) y hacia abajo (comentarios)
+- **Concepto:** Navegación bidireccional de relaciones
+
+```bash
+curl http://localhost:3000/practice/relations/posts-complete
+```
+
+---
+
+### 7.14 Include profundo (3+ niveles)
+
+- **Método del controlador:** `findUsersDeepInclude()`
+- **Endpoint:** `GET /practice/relations/users-deep`
+- **Descripción:** Usuario → Profile, Posts → Comentarios, Posts → Categorías
+- **Concepto:** Include con múltiples niveles y ramas
+
+```bash
+curl http://localhost:3000/practice/relations/users-deep
+```
+
+---
+
+### 7.15 Usuarios con conteo de posts
+
+- **Método del controlador:** `findUsersWithPostCount()`
+- **Endpoint:** `GET /practice/relations/users-post-count`
+- **Descripción:** Usuario con `_count` para contar posts sin traerlos
+- **Concepto:** Conteo eficiente sin cargar datos
+
+```bash
+curl http://localhost:3000/practice/relations/users-post-count
+```
+
+**Resultado esperado:**
+
+```json
+[
+  {
+    "id": 1,
+    "name": "Juan Pérez",
+    "email": "juan.perez@email.com",
+    "_count": {
+      "posts": 3
+    }
+  }
+]
+```
+
+---
+
+## NIVEL 8 - RELACIONES CON SELECT
+
+El operador `select` permite elegir **campos específicos** tanto del modelo principal como de las relaciones.
+
+### 8.1 Usuarios con campos específicos y perfil
+
+- **Método del controlador:** `findUsersSelectWithProfile()`
+- **Endpoint:** `GET /practice/select/users-with-profile`
+- **Descripción:** Select de campos específicos del usuario + perfil completo
+- **Concepto:** Select básico con relación
+
+```bash
+curl http://localhost:3000/practice/select/users-with-profile
+```
+
+---
+
+### 8.2 Usuarios con campos específicos del perfil
+
+- **Método del controlador:** `findUsersWithProfileFields()`
+- **Endpoint:** `GET /practice/select/users-profile-fields`
+- **Descripción:** Select también en la relación (solo bio y avatar)
+- **Concepto:** Select anidado para optimizar queries
+
+```bash
+curl http://localhost:3000/practice/select/users-profile-fields
+```
+
+---
+
+### 8.3 Usuarios con títulos de posts
+
+- **Método del controlador:** `findUsersWithPostTitles()`
+- **Endpoint:** `GET /practice/select/users-post-titles`
+- **Descripción:** Solo información esencial de posts
+- **Concepto:** Reducir payload en one-to-many
+
+```bash
+curl http://localhost:3000/practice/select/users-post-titles
+```
+
+---
+
+### 8.4 Select anidado (posts y comentarios)
+
+- **Método del controlador:** `findUsersSelectNested()`
+- **Endpoint:** `GET /practice/select/users-nested`
+- **Descripción:** Select en múltiples niveles: Usuario → Posts → Comentarios
+- **Concepto:** Optimización de queries profundos
+
+```bash
+curl http://localhost:3000/practice/select/users-nested
+```
+
+---
+
+### 8.5 Usuarios con posts publicados (select)
+
+- **Método del controlador:** `findUsersWithPublishedPostsSelect()`
+- **Endpoint:** `GET /practice/select/users-published-posts`
+- **Descripción:** Select + where en relación
+- **Concepto:** Combinar select con filtros
+
+```bash
+curl http://localhost:3000/practice/select/users-published-posts
+```
+
+---
+
+### 8.6 Usuarios con posts y conteo
+
+- **Método del controlador:** `findUsersWithPostsAndCount()`
+- **Endpoint:** `GET /practice/select/users-posts-count`
+- **Descripción:** Combina \_count con datos reales limitados
+- **Concepto:** Estadísticas + preview de datos
+
+```bash
+curl http://localhost:3000/practice/select/users-posts-count
+```
+
+---
+
+### 8.7 Posts con nombres de categorías
+
+- **Método del controlador:** `findPostsWithCategoryNames()`
+- **Endpoint:** `GET /practice/select/posts-category-names`
+- **Descripción:** Solo nombres de categorías en many-to-many
+- **Concepto:** Simplificar relaciones complejas
+
+```bash
+curl http://localhost:3000/practice/select/posts-category-names
+```
+
+---
+
+### 8.8 Vista de lista optimizada de posts
+
+- **Método del controlador:** `findPostsListView()`
+- **Endpoint:** `GET /practice/select/posts-list`
+- **Descripción:** Query optimizado para mostrar lista de posts
+- **Concepto:** Performance en vistas de lista
+
+```bash
+curl http://localhost:3000/practice/select/posts-list
+```
+
+---
+
+### 8.9 Detalle completo de post
+
+- **Método del controlador:** `findPostDetail()`
+- **Endpoint:** `GET /practice/select/post/:id/detail`
+- **Descripción:** Toda la información necesaria para vista detalle
+- **Concepto:** Query para página de detalle
+
+```bash
+curl http://localhost:3000/practice/select/post/1/detail
+```
+
+---
+
+### 8.12 Usuario con estadísticas de posts
+
+- **Método del controlador:** `findUserWithStats()`
+- **Endpoint:** `GET /practice/select/user/:id/stats`
+- **Descripción:** Combina select con aggregate para estadísticas
+- **Concepto:** Queries combinados para dashboards
+
+```bash
+curl http://localhost:3000/practice/select/user/1/stats
+```
+
+---
+
+## NIVEL 9 - CREAR CON RELACIONES
+
+Métodos para crear registros con sus relaciones en una sola operación.
+
+### 9.1 Crear usuario con perfil
+
+- **Método del controlador:** `createUserWithProfile()`
+- **Endpoint:** `POST /practice/create/user-with-profile`
+- **Descripción:** Crea usuario y perfil simultáneamente (nested create)
+- **Concepto:** Transacción implícita one-to-one
+- **Body:**
+
+```json
+{
+  "email": "nuevo@email.com",
+  "name": "Nuevo Usuario",
+  "bio": "Mi biografía",
+  "avatar": "https://avatar.com/nuevo.jpg"
+}
+```
+
+```bash
+curl -X POST http://localhost:3000/practice/create/user-with-profile \
+  -H "Content-Type: application/json" \
+  -d '{"email":"nuevo@email.com","name":"Nuevo Usuario","bio":"Mi biografía"}'
+```
+
+---
+
+### 9.2 Crear post para usuario existente
+
+- **Método del controlador:** `createPostForUser()`
+- **Endpoint:** `POST /practice/create/post/:userId`
+- **Descripción:** Conecta post nuevo a usuario existente (connect)
+- **Concepto:** Asociar a registro existente
+- **Body:**
+
+```json
+{
+  "title": "Mi nuevo post",
+  "content": "Contenido del post",
+  "published": true
+}
+```
+
+```bash
+curl -X POST http://localhost:3000/practice/create/post/1 \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Mi nuevo post","content":"Contenido","published":true}'
+```
+
+---
+
+### 9.3 Crear usuario con posts
+
+- **Método del controlador:** `createUserWithPosts()`
+- **Endpoint:** `POST /practice/create/user-with-posts`
+- **Descripción:** Crea usuario con múltiples posts (nested create array)
+- **Concepto:** One-to-many en creación
+- **Body:**
+
+```json
+{
+  "email": "autor@email.com",
+  "name": "Nuevo Autor",
+  "posts": [
+    { "title": "Post 1", "content": "Contenido 1" },
+    { "title": "Post 2", "content": "Contenido 2" }
+  ]
+}
+```
+
+```bash
+curl -X POST http://localhost:3000/practice/create/user-with-posts \
+  -H "Content-Type: application/json" \
+  -d '{"email":"autor@email.com","name":"Nuevo Autor","posts":[{"title":"Post 1","content":"Contenido 1"}]}'
+```
+
+---
+
+### 9.4 Crear post con comentarios
+
+- **Método del controlador:** `createPostWithComments()`
+- **Endpoint:** `POST /practice/create/post-with-comments/:userId`
+- **Descripción:** Post con comentarios en cascada
+- **Concepto:** Nested create en cadena
+- **Body:**
+
+```json
+{
+  "title": "Post con comentarios",
+  "content": "Contenido",
+  "comments": [
+    { "content": "Gran post!", "authorName": "Juan" },
+    { "content": "Muy útil", "authorName": "María" }
+  ]
+}
+```
+
+```bash
+curl -X POST http://localhost:3000/practice/create/post-with-comments/1 \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Post con comentarios","content":"Contenido","comments":[{"content":"Excelente!","authorName":"Pedro"}]}'
+```
+
+---
+
+### 9.5 Crear post con categorías (many-to-many)
+
+- **Método del controlador:** `createPostWithCategories()`
+- **Endpoint:** `POST /practice/create/post-with-categories/:userId`
+- **Descripción:** Post conectado a categorías existentes
+- **Concepto:** Many-to-many en creación
+- **Body:**
+
+```json
+{
+  "title": "Post categorizado",
+  "content": "Contenido",
+  "categoryIds": [1, 2, 4]
+}
+```
+
+```bash
+curl -X POST http://localhost:3000/practice/create/post-with-categories/1 \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Post categorizado","content":"Contenido","categoryIds":[1,2]}'
+```
+
+---
+
+## NIVEL 10 - ACTUALIZAR CON RELACIONES
+
+Métodos para modificar relaciones existentes.
+
+### 10.1 Agregar perfil a usuario
+
+- **Método del controlador:** `addProfileToUser()`
+- **Endpoint:** `PATCH /practice/update/user/:id/add-profile`
+- **Descripción:** Crea perfil para usuario que no lo tiene
+- **Concepto:** Create en update (nested create)
+- **Body:**
+
+```json
+{
+  "bio": "Nueva biografía",
+  "avatar": "https://avatar.com/user.jpg"
+}
+```
+
+```bash
+curl -X PATCH http://localhost:3000/practice/update/user/6/add-profile \
+  -H "Content-Type: application/json" \
+  -d '{"bio":"Nueva biografía"}'
+```
+
+---
+
+### 10.2 Actualizar perfil existente
+
+- **Método del controlador:** `updateUserProfile()`
+- **Endpoint:** `PATCH /practice/update/user/:id/profile`
+- **Descripción:** Modifica perfil existente
+- **Concepto:** Update en relación (nested update)
+- **Body:**
+
+```json
+{
+  "bio": "Biografía actualizada",
+  "avatar": "https://avatar.com/new.jpg"
+}
+```
+
+```bash
+curl -X PATCH http://localhost:3000/practice/update/user/1/profile \
+  -H "Content-Type: application/json" \
+  -d '{"bio":"Biografía actualizada"}'
+```
+
+---
+
+### 10.3 Upsert perfil (crear o actualizar)
+
+- **Método del controlador:** `upsertUserProfile()`
+- **Endpoint:** `PUT /practice/update/user/:id/profile`
+- **Descripción:** Crea si no existe, actualiza si existe
+- **Concepto:** Upsert en relaciones
+- **Body:**
+
+```json
+{
+  "bio": "Biografía",
+  "avatar": "https://avatar.com/user.jpg"
+}
+```
+
+```bash
+curl -X PUT http://localhost:3000/practice/update/user/7/profile \
+  -H "Content-Type: application/json" \
+  -d '{"bio":"Biografía upsert"}'
+```
+
+---
+
+### 10.4 Agregar comentario a post
+
+- **Método del controlador:** `addCommentToPost()`
+- **Endpoint:** `POST /practice/update/post/:id/comment`
+- **Descripción:** Agrega comentario a post existente
+- **Concepto:** Append en one-to-many
+- **Body:**
+
+```json
+{
+  "content": "Excelente artículo!",
+  "authorName": "Carlos"
+}
+```
+
+```bash
+curl -X POST http://localhost:3000/practice/update/post/1/comment \
+  -H "Content-Type: application/json" \
+  -d '{"content":"Gran post!","authorName":"Ana"}'
+```
+
+---
+
+### 10.5 Agregar categorías a post
+
+- **Método del controlador:** `addCategoriesToPost()`
+- **Endpoint:** `POST /practice/update/post/:id/categories`
+- **Descripción:** Asocia categorías adicionales (similar a attach en Laravel)
+- **Concepto:** Add en many-to-many
+- **Body:**
+
+```json
+{
+  "categoryIds": [3, 5]
+}
+```
+
+```bash
+curl -X POST http://localhost:3000/practice/update/post/1/categories \
+  -H "Content-Type: application/json" \
+  -d '{"categoryIds":[3,5]}'
+```
+
+---
+
+### 10.6 Eliminar categoría de post
+
+- **Método del controlador:** `removeCategoryFromPost()`
+- **Endpoint:** `DELETE /practice/update/post/:postId/category/:categoryId`
+- **Descripción:** Desasocia una categoría específica (similar a detach en Laravel)
+- **Concepto:** Remove en many-to-many
+
+```bash
+curl -X DELETE http://localhost:3000/practice/update/post/1/category/2
+```
+
+---
+
+### 10.7 Reemplazar categorías de post
+
+- **Método del controlador:** `replacePostCategories()`
+- **Endpoint:** `PUT /practice/update/post/:id/categories`
+- **Descripción:** Elimina todas las categorías actuales y agrega nuevas (similar a sync en Laravel)
+- **Concepto:** Replace en many-to-many
+- **Body:**
+
+```json
+{
+  "categoryIds": [1, 4]
+}
+```
+
+```bash
+curl -X PUT http://localhost:3000/practice/update/post/1/categories \
+  -H "Content-Type: application/json" \
+  -d '{"categoryIds":[1,4]}'
+```
+
+---
+
+### 10.11 Incrementar views de post
+
+- **Método del controlador:** `incrementPostViews()`
+- **Endpoint:** `POST /practice/update/post/:id/increment-views`
+- **Descripción:** Incremento atómico de contador
+- **Concepto:** Operaciones atómicas en campos numéricos
+
+```bash
+curl -X POST http://localhost:3000/practice/update/post/1/increment-views
+```
+
+---
+
+## COMPARACIÓN: PRISMA VS LARAVEL ELOQUENT
+
+### Contexto
+
+Si vienes de Laravel, notarás que Prisma maneja las relaciones many-to-many de forma diferente. Aquí una comparación detallada:
+
+### Laravel Eloquent - Métodos para Many-to-Many
+
+En Laravel, los métodos `attach`, `detach`, `sync` y `toggle` son **específicos para relaciones many-to-many**:
+
+```php
+// LARAVEL
+$post->categories()->attach([1, 2, 3]);      // Agregar
+$post->categories()->detach([1]);            // Quitar específica
+$post->categories()->detach();               // Quitar todas
+$post->categories()->sync([1, 2, 3]);        // Reemplazar
+$post->categories()->toggle([1, 2, 3]);      // Alternar
+```
+
+### Prisma - connect/disconnect
+
+En Prisma, `connect` y `disconnect` **funcionan para TODOS los tipos de relaciones**, no solo many-to-many:
+
+#### One-to-One
+
+```typescript
+// Conectar perfil existente a usuario
+await prisma.user.update({
+  where: { id: 1 },
+  data: {
+    profile: {
+      connect: { id: 5 }, // ONE registro
+    },
+  },
+});
+
+// Desconectar perfil
+await prisma.user.update({
+  where: { id: 1 },
+  data: {
+    profile: {
+      disconnect: true, // Booleano en one-to-one
+    },
+  },
+});
+```
+
+#### One-to-Many
+
+```typescript
+// Conectar posts existentes a usuario
+await prisma.user.update({
+  where: { id: 1 },
+  data: {
+    posts: {
+      connect: [{ id: 10 }, { id: 11 }],
+    },
+  },
+});
+
+// Desconectar posts
+await prisma.user.update({
+  where: { id: 1 },
+  data: {
+    posts: {
+      disconnect: [{ id: 10 }],
+    },
+  },
+});
+```
+
+#### Many-to-Many (más parecido a Laravel)
+
+```typescript
+// EQUIVALENTE A: $post->categories()->attach([1,2,3])
+await prisma.post.update({
+  where: { id: 1 },
+  data: {
+    postCategories: {
+      create: [{ categoryId: 1 }, { categoryId: 2 }, { categoryId: 3 }],
+    },
+  },
+});
+
+// EQUIVALENTE A: $post->categories()->detach([1,2])
+await prisma.postCategory.deleteMany({
+  where: {
+    postId: 1,
+    categoryId: { in: [1, 2] },
+  },
+});
+
+// EQUIVALENTE A: $post->categories()->sync([1,2,3])
+await prisma.$transaction(async (tx) => {
+  // 1. Eliminar todas las existentes
+  await tx.postCategory.deleteMany({
+    where: { postId: 1 },
+  });
+
+  // 2. Crear las nuevas
+  await tx.postCategory.createMany({
+    data: [
+      { postId: 1, categoryId: 1 },
+      { postId: 1, categoryId: 2 },
+      { postId: 1, categoryId: 3 },
+    ],
+  });
+});
+```
+
+### Tabla Comparativa
+
+| Operación              | Laravel Eloquent  | Prisma                              | Alcance      |
+| ---------------------- | ----------------- | ----------------------------------- | ------------ |
+| **Agregar**            | `attach([1,2,3])` | `create` en tabla intermedia        | Many-to-many |
+| **Quitar específico**  | `detach([1,2])`   | `deleteMany` en tabla intermedia    | Many-to-many |
+| **Quitar todas**       | `detach()`        | `deleteMany({ where: { postId } })` | Many-to-many |
+| **Reemplazar**         | `sync([1,2,3])`   | `$transaction` con delete + create  | Many-to-many |
+| **Alternar**           | `toggle([1,2,3])` | Lógica manual con verificación      | Many-to-many |
+| **Conectar existente** | No existe         | `connect: { id: 1 }`                | **Todas**    |
+| **Desconectar**        | No existe         | `disconnect: true` o `{ id: 1 }`    | **Todas**    |
+
+### Ventajas y Desventajas
+
+**Laravel (attach/detach/sync):**
+
+- ✅ Sintaxis más simple para many-to-many
+- ✅ `attach([1,2,3])` es más corto y directo
+- ✅ Métodos específicos bien definidos
+- ❌ Solo funciona para many-to-many
+
+**Prisma (connect/disconnect):**
+
+- ✅ Funciona en TODAS las relaciones
+- ✅ Type-safe con TypeScript
+- ✅ Más explícito sobre qué hace
+- ❌ Más verbose para many-to-many
+- ❌ Requiere trabajar con tabla intermedia manualmente
+
+### Creando Helpers estilo Laravel
+
+Puedes crear tus propios métodos helper para simplificar:
+
+```typescript
+// En un servicio base o helper
+class RelationHelpers {
+  constructor(private prisma: PrismaService) {}
+
+  // Imitar attach de Laravel
+  async attach(postId: number, categoryIds: number[]) {
+    return this.prisma.postCategory.createMany({
+      data: categoryIds.map((categoryId) => ({
+        postId,
+        categoryId,
+      })),
+      skipDuplicates: true,
+    });
+  }
+
+  // Imitar detach de Laravel
+  async detach(postId: number, categoryIds?: number[]) {
+    return this.prisma.postCategory.deleteMany({
+      where: {
+        postId,
+        ...(categoryIds && { categoryId: { in: categoryIds } }),
+      },
+    });
+  }
+
+  // Imitar sync de Laravel
+  async sync(postId: number, categoryIds: number[]) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.postCategory.deleteMany({ where: { postId } });
+      await tx.postCategory.createMany({
+        data: categoryIds.map((categoryId) => ({ postId, categoryId })),
+      });
+    });
+  }
+
+  // Imitar toggle de Laravel
+  async toggle(postId: number, categoryIds: number[]) {
+    const current = await this.prisma.postCategory.findMany({
+      where: { postId },
+      select: { categoryId: true },
+    });
+
+    const currentIds = current.map((c) => c.categoryId);
+    const toAdd = categoryIds.filter((id) => !currentIds.includes(id));
+    const toRemove = currentIds.filter((id) => categoryIds.includes(id));
+
+    return this.prisma.$transaction(async (tx) => {
+      if (toRemove.length > 0) {
+        await tx.postCategory.deleteMany({
+          where: { postId, categoryId: { in: toRemove } },
+        });
+      }
+      if (toAdd.length > 0) {
+        await tx.postCategory.createMany({
+          data: toAdd.map((categoryId) => ({ postId, categoryId })),
+        });
+      }
+    });
+  }
+}
+
+// Uso:
+await helpers.attach(1, [1, 2, 3]); // Como Laravel
+await helpers.detach(1, [1, 2]); // Como Laravel
+await helpers.sync(1, [4, 5, 6]); // Como Laravel
+await helpers.toggle(1, [1, 2, 3]); // Como Laravel
+```
+
+---
+
+## CONCEPTOS CLAVE DE RELACIONES
+
+### Include vs Select
+
+**Include** - Trae TODOS los campos de las relaciones:
+
+```typescript
+// Trae todo de User + todo de Profile
+include: {
+  profile: true;
+}
+```
+
+**Select** - Solo campos específicos:
+
+```typescript
+// Solo ciertos campos de User + ciertos de Profile
+select: {
+  id: true,
+  name: true,
+  profile: {
+    select: {
+      bio: true
+    }
+  }
+}
+```
+
+**¿Cuándo usar cada uno?**
+
+- **Include**: Desarrollo rápido, cuando necesitas todos los datos
+- **Select**: Producción, optimización, cuando quieres minimizar payload
+
+### Nested Operations (Operaciones Anidadas)
+
+Prisma permite operaciones anidadas en relaciones:
+
+```typescript
+// Create anidado
+user.create({
+  data: {
+    email: '...',
+    profile: {
+      create: { bio: '...' }, // Crea perfil al crear usuario
+    },
+  },
+});
+
+// Update anidado
+user.update({
+  where: { id: 1 },
+  data: {
+    profile: {
+      update: { bio: '...' }, // Actualiza perfil al actualizar usuario
+      // O también:
+      upsert: {
+        create: { bio: '...' },
+        update: { bio: '...' },
+      },
+    },
+  },
+});
+```
+
+### Transacciones
+
+Para operaciones que requieren múltiples pasos:
+
+```typescript
+await prisma.$transaction(async (tx) => {
+  const user = await tx.user.create({ ... });
+  const post = await tx.post.create({ ... });
+  const comment = await tx.comment.create({ ... });
+  // Todo o nada - se hace rollback si algo falla
+});
+```
+
+### onDelete Cascade
+
+En el schema, `onDelete: Cascade` significa:
+
+- Si eliminas un User, se eliminan automáticamente sus Posts
+- Si eliminas un Post, se eliminan automáticamente sus Comments
+- Evita registros huérfanos
+
+```prisma
+model Post {
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
+```
+
+### Optimización de Queries
+
+**Problema N+1:**
+
+```typescript
+// ❌ MAL - N+1 queries
+const users = await prisma.user.findMany();
+for (const user of users) {
+  const posts = await prisma.post.findMany({ where: { authorId: user.id } });
+}
+
+// ✅ BIEN - 1 query
+const users = await prisma.user.findMany({
+  include: { posts: true },
+});
+```
+
+**Seleccionar solo lo necesario:**
+
+```typescript
+// ❌ Trae demasiados datos
+const posts = await prisma.post.findMany({
+  include: {
+    author: true, // Todos los campos del autor
+    comments: true, // Todos los comentarios
+  },
+});
+
+// ✅ Solo lo necesario
+const posts = await prisma.post.findMany({
+  select: {
+    id: true,
+    title: true,
+    author: {
+      select: { name: true }, // Solo el nombre
+    },
+    _count: {
+      select: { comments: true }, // Solo el conteo
+    },
+  },
+});
+```
+
+---
+
+## RESUMEN DE OPERACIONES
+
+### Lectura (Read)
+
+| Operación             | Uso                        |
+| --------------------- | -------------------------- |
+| `include`             | Trae relaciones completas  |
+| `select`              | Campos específicos         |
+| `where` en relación   | Filtrar datos relacionados |
+| `orderBy` en relación | Ordenar datos relacionados |
+| `take` en relación    | Limitar datos relacionados |
+| `_count`              | Contar sin traer datos     |
+
+### Escritura (Write)
+
+| Operación       | Uso                  |
+| --------------- | -------------------- |
+| `create` nested | Crear con relaciones |
+| `connect`       | Asociar a existente  |
+| `disconnect`    | Desasociar           |
+| `update` nested | Actualizar relación  |
+| `upsert` nested | Crear o actualizar   |
+| `delete` nested | Eliminar relación    |
+| `createMany`    | Múltiples a la vez   |
+| `$transaction`  | Operaciones atómicas |
+
+### Many-to-Many específico
+
+| Operación  | Prisma                 | Laravel Equivalente |
+| ---------- | ---------------------- | ------------------- |
+| Agregar    | `create` en intermedia | `attach()`          |
+| Quitar     | `deleteMany`           | `detach()`          |
+| Reemplazar | `transaction`          | `sync()`            |
+| Alternar   | Lógica manual          | `toggle()`          |
+
+---
+
+## MIGRACIÓN DESDE LARAVEL
+
+Si vienes de Laravel y extrañas `attach/detach/sync`:
+
+1. **Crea helpers** como se mostró arriba
+2. **Usa transacciones** para operaciones complejas
+3. **Aprovecha TypeScript** para type safety
+4. **Trabaja con la tabla intermedia** directamente cuando sea necesario
+
+**Patrón recomendado:**
+
+```typescript
+// Crear un servicio de relaciones
+@Injectable()
+export class PostCategoryService {
+  constructor(private prisma: PrismaService) {}
+
+  async attach(postId: number, categoryIds: number[]) {
+    return this.prisma.postCategory.createMany({
+      data: categoryIds.map((id) => ({ postId, categoryId: id })),
+      skipDuplicates: true,
+    });
+  }
+
+  async detach(postId: number, categoryIds?: number[]) {
+    return this.prisma.postCategory.deleteMany({
+      where: {
+        postId,
+        ...(categoryIds && { categoryId: { in: categoryIds } }),
+      },
+    });
+  }
+
+  async sync(postId: number, categoryIds: number[]) {
+    await this.detach(postId);
+    return this.attach(postId, categoryIds);
+  }
+}
+```
+
+---
+
+## NOTAS FINALES
+
+- **Include** es conveniente pero puede traer datos innecesarios
+- **Select** requiere más código pero optimiza el payload
+- **Connect** funciona en todas las relaciones, no solo many-to-many
+- **Transacciones** garantizan atomicidad en operaciones complejas
+- **onDelete Cascade** mantiene integridad referencial
+- Prisma es más **explícito** que Laravel pero también más **type-safe**
+
+---
+
+**Próximo nivel:** Filtrar desde relaciones y consultas avanzadas con múltiples joins.
