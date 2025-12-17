@@ -1,58 +1,236 @@
-# Documentación de Endpoints - Practice API
-
-## 2.4 Ejemplos de uso de los endpoints
+# Documentación de Endpoints - Practicas de consultas con Prisma ORM
 
 A continuación se detallan todos los endpoints disponibles con sus métodos del controlador correspondientes y ejemplos de uso.
 
 ---
 
-## NIVEL 1 - BÁSICOS
+## NIVEL 1 - CONSULTAS BÁSICAS
 
-### 1.1 Obtener todos los usuarios
+**Sinopsis:** Introducción a la recuperación de datos elemental desde una única tabla.
+
+**Objetivos de aprendizaje:**
+
+- Comprender la diferencia entre búsqueda única y múltiple.
+- Manejar resultados nulos y registros no encontrados.
+
+**Métodos a enfocar:**
+
+- `findMany()`
+- `findUnique()`
+- `findFirst()`
+
+---
+
+### 📂 **1.1 | Obtener todos los usuarios**
+
+---
 
 - **Método del controlador:** `findAll()`
 - **Endpoint:** `GET /practice/all`
-- **Descripción:** Retorna todos los usuarios de la base de datos
+- **Descripción:** Recupera la lista completa de registros de la tabla `User`. Útil para demostraciones de listados generales sin segmentación.
 
 ```bash
 curl http://localhost:3000/practice/all
 ```
 
-### 1.2 Buscar usuario por ID
+**Código del Controlador:**
+
+```typescript
+@Get('all')
+findAll() {
+  return this.practiceService.findAll();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findAll() {
+  return this.prisma.user.findMany();
+}
+```
+
+**Espejo SQL:**
+
+```sql
+SELECT * FROM "User";
+```
+
+**Resultado Esperado (basado en semilla):**
+
+```json
+[
+  { "id": 1, "email": "juan.perez@email.com", "name": "Juan Pérez", "age": 28, "isActive": true },
+  { "id": 2, "email": "maria.gonzalez@email.com", "name": "María González", "age": 34, "isActive": true },
+  ... // 25 registros en total
+]
+```
+
+---
+
+### 📂 **1.2 | Buscar usuario por ID**
+
+---
 
 - **Método del controlador:** `findOne()`
 - **Endpoint:** `GET /practice/user/:id`
-- **Descripción:** Busca un usuario específico por su ID (findUnique)
+- **Descripción:** Busca un usuario específico mediante su identificador primario (`id`). Es la forma más eficiente y atómica de recuperar un registro único.
 
 ```bash
 curl http://localhost:3000/practice/user/1
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('user/:id')
+findOne(@Param('id', ParseIntPipe) id: number) {
+  return this.practiceService.findOne(id);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findOne(id: number) {
+  return this.prisma.user.findUnique({
+    where: { id },
+  });
+}
+```
+
+**Espejo SQL:**
+
+```sql
+SELECT * FROM "User" WHERE "id" = 1 LIMIT 1;
+```
+
+**Resultado Esperado:**
+
+```json
+{
+  "id": 1,
+  "email": "juan.perez@email.com",
+  "name": "Juan Pérez",
+  "age": 28,
+  "isActive": true
+}
+```
+
 ---
 
-## NIVEL 2 - FILTROS WHERE
+### 💡 Desafíos Extra - Nivel 1
 
-### 2.1 Usuarios activos
+1. **El Usuario Inexistente**: ¿Qué devuelve el endpoint `1.2` si buscas el ID `999`? Verifica cómo Prisma maneja el `null`.
+2. **Exploración de Esquema**: Abre el archivo `prisma/schema.prisma` y compara los campos del modelo `User` con el JSON recibido. ¿Ves algún campo que no esté llegando? (Pista: `createdAt`, `updatedAt`).
+
+## NIVEL 2 - FILTRADO CON WHERE
+
+**Sinopsis:** Uso de la cláusula `where` para segmentar resultados según criterios específicos.
+
+**Objetivos de aprendizaje:**
+
+- Dominar los operadores de comparación básicos (igualdad, desigualdad, mayor/menor qué).
+- Implementar búsquedas por rangos y listas de valores.
+- Aprender a realizar búsquedas parciales de texto.
+
+**Métodos a enfocar:**
+
+- `equals`
+- `gt` / `gte`
+- `lt` / `lte`
+- `contains` / `startsWith` / `endsWith`
+- `in` / `notIn`
+
+---
+
+### 📂 **2.1 | Usuarios activos**
+
+---
 
 - **Método del controlador:** `findActiveUsers()`
 - **Endpoint:** `GET /practice/active`
-- **Descripción:** Filtra usuarios con `isActive = true`
+- **Descripción:** Ejemplo básico de filtrado por un campo booleano directo (`isActive = true`).
 
 ```bash
 curl http://localhost:3000/practice/active
 ```
 
-### 2.2 Buscar por email
+**Código del Controlador:**
+
+```typescript
+@Get('active')
+findActiveUsers() {
+  return this.practiceService.findActiveUsers();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findActiveUsers() {
+  return this.prisma.user.findMany({
+    where: {
+      isActive: true,
+    },
+  });
+}
+```
+
+**Espejo SQL:**
+
+```sql
+SELECT * FROM "User" WHERE "isActive" = 1; -- En SQLite 1 es true
+```
+
+**Resultado Esperado:**
+
+```json
+[
+  { "id": 1, "name": "Juan Pérez", "isActive": true },
+  { "id": 2, "name": "María González", "isActive": true },
+  ... // usuarios con isActive: 1 en el seed
+]
+```
+
+---
+
+### 📂 **2.2 | Buscar por email**
+
+---
 
 - **Método del controlador:** `findByEmail()`
 - **Endpoint:** `GET /practice/email/:email`
-- **Descripción:** Busca un usuario por su dirección de email
+- **Descripción:** Búsqueda por un campo con restricción `@unique`. Retorna un objeto o `null`.
 
 ```bash
 curl http://localhost:3000/practice/email/juan.perez@email.com
 ```
 
-### 2.3 Usuarios mayores que una edad (gt)
+**Código del Controlador:**
+
+```typescript
+@Get('email/:email')
+findByEmail(@Param('email') email: string) {
+  return this.practiceService.findByEmail(email);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findByEmail(email: string) {
+  return this.prisma.user.findUnique({
+    where: { email },
+  });
+}
+```
+
+---
+
+### 📂 **2.3 | Usuarios mayores que una edad (gt)**
+
+---
 
 - **Método del controlador:** `findUsersOlderThan()`
 - **Endpoint:** `GET /practice/older-than/:age`
@@ -62,7 +240,32 @@ curl http://localhost:3000/practice/email/juan.perez@email.com
 curl http://localhost:3000/practice/older-than/30
 ```
 
-### 2.4 Usuarios con edad mayor o igual (gte)
+**Código del Controlador:**
+
+```typescript
+@Get('older-than/:age')
+findUsersOlderThan(@Param('age', ParseIntPipe) age: number) {
+  return this.practiceService.findUsersOlderThan(age);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersOlderThan(age: number) {
+  return this.prisma.user.findMany({
+    where: {
+      age: { gt: age },
+    },
+  });
+}
+```
+
+---
+
+### 📂 **2.4 | Usuarios con edad mayor o igual (gte)**
+
+---
 
 - **Método del controlador:** `findUsersAgeGreaterOrEqual()`
 - **Endpoint:** `GET /practice/age-gte/:age`
@@ -72,7 +275,32 @@ curl http://localhost:3000/practice/older-than/30
 curl http://localhost:3000/practice/age-gte/30
 ```
 
-### 2.5 Usuarios menores que una edad (lt)
+**Código del Controlador:**
+
+```typescript
+@Get('age-gte/:age')
+findUsersAgeGreaterOrEqual(@Param('age', ParseIntPipe) age: number) {
+  return this.practiceService.findUsersAgeGreaterOrEqual(age);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersAgeGreaterOrEqual(age: number) {
+  return this.prisma.user.findMany({
+    where: {
+      age: { gte: age },
+    },
+  });
+}
+```
+
+---
+
+### 📂 **2.5 | Usuarios menores que una edad (lt)**
+
+---
 
 - **Método del controlador:** `findUsersYoungerThan()`
 - **Endpoint:** `GET /practice/younger-than/:age`
@@ -82,7 +310,32 @@ curl http://localhost:3000/practice/age-gte/30
 curl http://localhost:3000/practice/younger-than/25
 ```
 
-### 2.6 Usuarios con edad menor o igual (lte)
+**Código del Controlador:**
+
+```typescript
+@Get('younger-than/:age')
+findUsersYoungerThan(@Param('age', ParseIntPipe) age: number) {
+  return this.practiceService.findUsersYoungerThan(age);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersYoungerThan(age: number) {
+  return this.prisma.user.findMany({
+    where: {
+      age: { lt: age },
+    },
+  });
+}
+```
+
+---
+
+### 📂 **2.6 | Usuarios con edad menor o igual (lte)**
+
+---
 
 - **Método del controlador:** `findUsersAgeLessOrEqual()`
 - **Endpoint:** `GET /practice/age-lte/:age`
@@ -92,7 +345,32 @@ curl http://localhost:3000/practice/younger-than/25
 curl http://localhost:3000/practice/age-lte/25
 ```
 
-### 2.7 Usuarios con edad diferente de (not)
+**Código del Controlador:**
+
+```typescript
+@Get('age-lte/:age')
+findUsersAgeLessOrEqual(@Param('age', ParseIntPipe) age: number) {
+  return this.practiceService.findUsersAgeLessOrEqual(age);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersAgeLessOrEqual(age: number) {
+  return this.prisma.user.findMany({
+    where: {
+      age: { lte: age },
+    },
+  });
+}
+```
+
+---
+
+### 📂 **2.7 | Usuarios con edad diferente de (not)**
+
+---
 
 - **Método del controlador:** `findUsersNotAge()`
 - **Endpoint:** `GET /practice/not-age/:age`
@@ -102,7 +380,32 @@ curl http://localhost:3000/practice/age-lte/25
 curl http://localhost:3000/practice/not-age/30
 ```
 
-### 2.8 Usuarios sin edad definida (NULL)
+**Código del Controlador:**
+
+```typescript
+@Get('not-age/:age')
+findUsersNotAge(@Param('age', ParseIntPipe) age: number) {
+  return this.practiceService.findUsersNotAge(age);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersNotAge(age: number) {
+  return this.prisma.user.findMany({
+    where: {
+      age: { not: age },
+    },
+  });
+}
+```
+
+---
+
+### 📂 **2.8 | Usuarios sin edad definida (NULL)**
+
+---
 
 - **Método del controlador:** `findUsersWithoutAge()`
 - **Endpoint:** `GET /practice/without-age`
@@ -112,7 +415,47 @@ curl http://localhost:3000/practice/not-age/30
 curl http://localhost:3000/practice/without-age
 ```
 
-### 2.9 Usuarios con edad definida (NOT NULL)
+**Código del Controlador:**
+
+```typescript
+@Get('without-age')
+findUsersWithoutAge() {
+  return this.practiceService.findUsersWithoutAge();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithoutAge() {
+  return this.prisma.user.findMany({
+    where: {
+      age: null,
+    },
+  });
+}
+```
+
+**Espejo SQL:**
+
+```sql
+SELECT * FROM "User" WHERE "age" IS NULL;
+```
+
+**Resultado Esperado (según semilla):**
+
+```json
+[
+  { "email": "sofia.ruiz@email.com", "name": "Sofía Ruiz", "age": null },
+  { "email": "diego.torres@email.com", "name": "Diego Torres", "age": null }
+]
+```
+
+---
+
+### 📂 **2.9 | Usuarios con edad definida (NOT NULL)**
+
+---
 
 - **Método del controlador:** `findUsersWithAge()`
 - **Endpoint:** `GET /practice/with-age`
@@ -122,7 +465,32 @@ curl http://localhost:3000/practice/without-age
 curl http://localhost:3000/practice/with-age
 ```
 
-### 2.10 Usuarios con edades en lista (in)
+**Código del Controlador:**
+
+```typescript
+@Get('with-age')
+findUsersWithAge() {
+  return this.practiceService.findUsersWithAge();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithAge() {
+  return this.prisma.user.findMany({
+    where: {
+      age: { not: null },
+    },
+  });
+}
+```
+
+---
+
+### 📂 **2.10 | Usuarios con edades en lista (in)**
+
+---
 
 - **Método del controlador:** `findUsersByAges()`
 - **Endpoint:** `GET /practice/by-ages?ages=...`
@@ -132,7 +500,35 @@ curl http://localhost:3000/practice/with-age
 curl http://localhost:3000/practice/by-ages?ages=25,30,35
 ```
 
-### 2.11 Usuarios con edades NO en lista (notIn)
+**Código del Controlador:**
+
+```typescript
+@Get('by-ages')
+findUsersByAges(
+  @Query('ages', new ParseArrayPipe({ items: Number, separator: ',' }))
+  ages: number[],
+) {
+  return this.practiceService.findUsersByAges(ages);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersByAges(ages: number[]) {
+  return this.prisma.user.findMany({
+    where: {
+      age: { in: ages },
+    },
+  });
+}
+```
+
+---
+
+### 📂 **2.11 | Usuarios con edades NO en lista (notIn)**
+
+---
 
 - **Método del controlador:** `findUsersNotInAges()`
 - **Endpoint:** `GET /practice/not-in-ages?ages=...`
@@ -142,17 +538,86 @@ curl http://localhost:3000/practice/by-ages?ages=25,30,35
 curl http://localhost:3000/practice/not-in-ages?ages=25,30,35
 ```
 
-### 2.12 Nombre contiene texto (contains)
+**Código del Controlador:**
+
+```typescript
+@Get('not-in-ages')
+findUsersNotInAges(@Query('ages') ages: string) {
+  const agesArray = ages.split(',').map((age) => parseInt(age, 10));
+  return this.practiceService.findUsersNotInAges(agesArray);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersNotInAges(ages: number[]) {
+  return this.prisma.user.findMany({
+    where: {
+      age: { notIn: ages },
+    },
+  });
+}
+```
+
+---
+
+### 📂 **2.12 | Nombre contiene texto (contains)**
+
+---
 
 - **Método del controlador:** `findUsersByNameContains()`
 - **Endpoint:** `GET /practice/name-contains/:term`
-- **Descripción:** Filtra usuarios cuyo nombre contenga el texto especificado
+- **Descripción:** Búsqueda parcial de texto. Similar a `LIKE %term%` en SQL.
 
 ```bash
 curl http://localhost:3000/practice/name-contains/Juan
 ```
 
-### 2.13 Nombre comienza con (startsWith)
+**Código del Controlador:**
+
+```typescript
+@Get('name-contains/:term')
+findUsersByNameContains(@Param('term') term: string) {
+  return this.practiceService.findUsersByNameContains(term);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersByNameContains(searchTerm: string) {
+  return this.prisma.user.findMany({
+    where: {
+      name: { contains: searchTerm },
+    },
+  });
+}
+```
+
+**Espejo SQL:**
+
+```sql
+SELECT * FROM "User" WHERE "name" LIKE '%Juan%';
+```
+
+**Resultado Esperado:**
+
+```json
+[
+  { "id": 1, "name": "Juan Pérez" },
+  { "id": 33, "name": "Roberto Jiménez" } // Contiene 'Jiménez' (juez...) no, 'Juan'
+]
+```
+
+> [!TIP]
+> Por defecto, `contains` en Prisma + SQLite es **case-insensitive**. En otros motores como PostgreSQL, depende de la colación o el uso de `mode: 'insensitive'`.
+
+---
+
+### 📂 **2.13 | Nombre comienza con (startsWith)**
+
+---
 
 - **Método del controlador:** `findUsersByNameStartsWith()`
 - **Endpoint:** `GET /practice/name-starts-with/:prefix`
@@ -162,7 +627,32 @@ curl http://localhost:3000/practice/name-contains/Juan
 curl http://localhost:3000/practice/name-starts-with/Maria
 ```
 
-### 2.14 Nombre termina con (endsWith)
+**Código del Controlador:**
+
+```typescript
+@Get('name-starts-with/:prefix')
+findUsersByNameStartsWith(@Param('prefix') prefix: string) {
+  return this.practiceService.findUsersByNameStartsWith(prefix);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersByNameStartsWith(prefix: string) {
+  return this.prisma.user.findMany({
+    where: {
+      name: { startsWith: prefix },
+    },
+  });
+}
+```
+
+---
+
+### 📂 **2.14 | Nombre termina con (endsWith)**
+
+---
 
 - **Método del controlador:** `findUsersByNameEndsWith()`
 - **Endpoint:** `GET /practice/name-ends-with/:suffix`
@@ -172,17 +662,79 @@ curl http://localhost:3000/practice/name-starts-with/Maria
 curl http://localhost:3000/practice/name-ends-with/ez
 ```
 
-### 2.15 Usuarios en rango de edades
+**Código del Controlador:**
+
+```typescript
+@Get('name-ends-with/:suffix')
+findUsersByNameEndsWith(@Param('suffix') suffix: string) {
+  return this.practiceService.findUsersByNameEndsWith(suffix);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersByNameEndsWith(suffix: string) {
+  return this.prisma.user.findMany({
+    where: {
+      name: { endsWith: suffix },
+    },
+  });
+}
+```
+
+---
+
+### 📂 **2.15 | Usuarios en rango de edades**
+
+---
 
 - **Método del controlador:** `findUsersByAgeRange()`
 - **Endpoint:** `GET /practice/age-range?min=...&max=...`
-- **Descripción:** Filtra usuarios con edad entre los valores mínimo y máximo
+- **Descripción:** Combina `gte` y `lte` para encontrar valores dentro de un intervalo numérico cerrado.
 
 ```bash
 curl http://localhost:3000/practice/age-range?min=25&max=40
 ```
 
-### 2.16 Usuarios creados recientemente
+**Código del Controlador:**
+
+```typescript
+@Get('age-range')
+findUsersByAgeRange(
+  @Query('min', ParseIntPipe) minAge: number,
+  @Query('max', ParseIntPipe) maxAge: number,
+) {
+  return this.practiceService.findUsersByAgeRange(minAge, maxAge);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersByAgeRange(minAge: number, maxAge: number) {
+  return this.prisma.user.findMany({
+    where: {
+      age: {
+        gte: minAge,
+        lte: maxAge,
+      },
+    },
+  });
+}
+```
+
+**Espejo SQL:**
+
+```sql
+SELECT * FROM "User" WHERE "age" >= 25 AND "age" <= 40;
+```
+
+---
+
+### 📂 **2.16 | Usuarios creados recientemente**
+
+---
 
 - **Método del controlador:** `findUsersCreatedInLastDays()`
 - **Endpoint:** `GET /practice/created-last-days/:days`
@@ -192,31 +744,280 @@ curl http://localhost:3000/practice/age-range?min=25&max=40
 curl http://localhost:3000/practice/created-last-days/7
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('created-last-days/:days')
+findUsersCreatedInLastDays(@Param('days', ParseIntPipe) days: number) {
+  return this.practiceService.findUsersCreatedInLastDays(days);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersCreatedInLastDays(days: number) {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+
+  return this.prisma.user.findMany({
+    where: {
+      createdAt: { gte: date },
+    },
+  });
+}
+```
+
+---
+
+### 📂 **2.17 | Rango de fechas**
+
+---
+
+- **Método del controlador:** `findUsersByDateRange()`
+- **Endpoint:** `GET /practice/date-range?start=...&end=...`
+- **Descripción:** Filtra usuarios creados entre dos fechas específicas
+- **Parámetros:**
+  - `start`: Fecha inicial (YYYY-MM-DD)
+  - `end`: Fecha final (YYYY-MM-DD)
+
+```bash
+curl "http://localhost:3000/practice/date-range?start=2023-01-01&end=2023-12-31"
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('date-range')
+findUsersByDateRange(
+  @Query('start') start: string,
+  @Query('end') end: string,
+) {
+  const startDate = new Date(start);
+  const endDate = new Date(end);
+  return this.practiceService.findUsersByDateRange(startDate, endDate);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersByDateRange(startDate: Date, endDate: Date) {
+  return this.prisma.user.findMany({
+    where: {
+      createdAt: {
+        gte: startDate,
+        lte: endDate,
+      },
+    },
+  });
+}
+```
+
+---
+
+### 📂 **2.18 | Estadísticas de usuario**
+
+---
+
+- **Método del controlador:** `findUserStats()`
+- **Endpoint:** `GET /practice/stats/user-summary`
+- **Descripción:** Retorna estadísticas globales (total, activos, inactivos)
+- **Concepto:** Múltiples queries en una sola operación
+
+```bash
+curl http://localhost:3000/practice/stats/user-summary
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('stats/user-summary')
+findUserStats() {
+  return this.practiceService.findUserStats();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async findUserStats() {
+  const total = await this.prisma.user.count();
+  const active = await this.prisma.user.count({
+    where: { isActive: true },
+  });
+  const inactive = await this.prisma.user.count({
+    where: { isActive: false },
+  });
+
+  return { total, active, inactive };
+}
+```
+
+> [!NOTE]
+> **JavaScript Tip: Object Shorthand Properties**
+> En el retorno `{ total, active, inactive }`, JavaScript automáticamente usa el nombre de la variable como la clave del objeto. Es equivalente a escribir `{ total: total, active: active, inactive: inactive }`. ¡Esto hace que el código sea mucho más limpio!
+
 ---
 
 ## NIVEL 3 - OPERADORES LÓGICOS
 
-### 3.1 AND implícito - Activos mayores de 30
+**Sinopsis:** Construcción de filtros avanzados mediante la combinación de múltiples condiciones.
+
+**Objetivos de aprendizaje:**
+
+- Diferenciar entre la intersección (AND) y la unión (OR) de conjuntos de datos.
+- Utilizar la negación (NOT) para excluir registros específicos.
+- Implementar anidamiento de operadores para consultas de alta complejidad.
+
+**Métodos a enfocar:**
+
+- `AND`
+- `OR`
+- `NOT`
+
+---
+
+### 📂 **3.1 | AND implícito - Activos mayores de 30**
+
+---
 
 - **Método del controlador:** `findActiveUsersOlderThan30()`
 - **Endpoint:** `GET /practice/active-older-30`
-- **Descripción:** Filtra usuarios activos Y mayores de 30 años (AND implícito)
+- **Descripción:** Demuestra la intersección automática al definir múltiples criterios en un objeto `where`.
 
 ```bash
 curl http://localhost:3000/practice/active-older-30
 ```
 
-### 3.3 OR - Jóvenes o mayores
+**Código del Controlador:**
+
+```typescript
+@Get('active-older-30')
+findActiveUsersOlderThan30() {
+  return this.practiceService.findActiveUsersOlderThan30();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findActiveUsersOlderThan30() {
+  return this.prisma.user.findMany({
+    where: {
+      isActive: true,
+      age: { gt: 30 },
+    },
+  });
+}
+```
+
+**Espejo SQL:**
+
+```sql
+SELECT * FROM "User" WHERE "isActive" = 1 AND "age" > 30;
+```
+
+**Resultado Esperado:**
+
+```json
+[
+  { "name": "María González", "age": 34, "isActive": true },
+  { "name": "Luis García", "age": 31, "isActive": true },
+  { "name": "Miguel Fernández", "age": 38, "isActive": false } -- Espera, 3.1 esactivos
+]
+```
+
+---
+
+### 📂 **3.2 | AND explícito**
+
+---
+
+- **Método del controlador:** `findActiveUsersOlderThan30Explicit()`
+- **Endpoint:** `GET /practice/active-older-explicit`
+- **Descripción:** Realiza la misma operación que el nivel anterior pero utilizando el operador `AND` de forma manual.
+- **Concepto:** Agrupamiento explícito de condiciones obligatorias.
+
+```bash
+curl http://localhost:3000/practice/active-older-explicit
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('active-older-explicit')
+findActiveUsersOlderThan30Explicit() {
+  return this.practiceService.findActiveUsersOlderThan30Explicit();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findActiveUsersOlderThan30Explicit() {
+  return this.prisma.user.findMany({
+    where: {
+      AND: [{ isActive: true }, { age: { gt: 30 } }],
+    },
+  });
+}
+```
+
+---
+
+### 📂 **3.3 | OR - Jóvenes o mayores**
+
+---
 
 - **Método del controlador:** `findUsersYoungOrOld()`
 - **Endpoint:** `GET /practice/young-or-old`
-- **Descripción:** Filtra usuarios menores de 25 O mayores de 40
+- **Descripción:** Utiliza la unión de conjuntos para traer registros que cumplan al menos una de las condiciones dadas.
 
 ```bash
 curl http://localhost:3000/practice/young-or-old
 ```
 
-### 3.4 OR con múltiples campos
+**Código del Controlador:**
+
+```typescript
+@Get('young-or-old')
+findUsersYoungOrOld() {
+  return this.practiceService.findUsersYoungOrOld();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersYoungOrOld() {
+  return this.prisma.user.findMany({
+    where: {
+      OR: [{ age: { lt: 25 } }, { age: { gt: 40 } }],
+    },
+  });
+}
+```
+
+**Espejo SQL:**
+
+```sql
+SELECT * FROM "User" WHERE "age" < 25 OR "age" > 50;
+```
+
+---
+
+### 💡 Desafíos Extra - Nivel 3
+
+1. **De Morgan en Prisma**: ¿Cómo escribirías "No (Activo Y mayor de 30)" usando el operador `NOT` de Prisma?
+2. **Prioridad de Operadores**: Investiga cómo Prisma maneja la prioridad cuando mezclas `AND` y `OR` en el mismo nivel del objeto `where`.
+3. **El AND implícito**: ¿Cuán profundo puedes anidar objetos antes de que el AND implícito deje de ser legible? Prueba a refinar el endpoint `3.8`.
+
+---
+
+### 📂 **3.4 | OR con múltiples campos**
+
+---
 
 - **Método del controlador:** `findActiveOrSenior()`
 - **Endpoint:** `GET /practice/active-or-senior`
@@ -226,17 +1027,69 @@ curl http://localhost:3000/practice/young-or-old
 curl http://localhost:3000/practice/active-or-senior
 ```
 
-### 3.5 NOT - Usuarios inactivos
+**Código del Controlador:**
+
+```typescript
+@Get('active-or-senior')
+findActiveOrSenior() {
+  return this.practiceService.findActiveOrSenior();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findActiveOrSenior() {
+  return this.prisma.user.findMany({
+    where: {
+      OR: [{ isActive: true }, { age: { gt: 50 } }],
+    },
+  });
+}
+```
+
+---
+
+### 📂 **3.5 | NOT - Usuarios inactivos**
+
+---
 
 - **Método del controlador:** `findInactiveUsers()`
 - **Endpoint:** `GET /practice/inactive`
-- **Descripción:** Filtra usuarios que NO están activos
+- **Descripción:** Invierte el resultado de un filtro. Útil para expresar "todo excepto esto".
 
 ```bash
 curl http://localhost:3000/practice/inactive
 ```
 
-### 3.6 NOT con múltiples condiciones
+**Código del Controlador:**
+
+```typescript
+@Get('inactive')
+findInactiveUsers() {
+  return this.practiceService.findInactiveUsers();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findInactiveUsers() {
+  return this.prisma.user.findMany({
+    where: {
+      NOT: {
+        isActive: true,
+      },
+    },
+  });
+}
+```
+
+---
+
+### 📂 **3.6 | NOT con múltiples condiciones**
+
+---
 
 - **Método del controlador:** `findNotYoungUsers()`
 - **Endpoint:** `GET /practice/not-young`
@@ -246,7 +1099,34 @@ curl http://localhost:3000/practice/inactive
 curl http://localhost:3000/practice/not-young
 ```
 
-### 3.7 Combinación AND + OR
+**Código del Controlador:**
+
+```typescript
+@Get('not-young')
+findNotYoungUsers() {
+  return this.practiceService.findNotYoungUsers();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findNotYoungUsers() {
+  return this.prisma.user.findMany({
+    where: {
+      NOT: {
+        age: { lt: 25 },
+      },
+    },
+  });
+}
+```
+
+---
+
+### 📂 **3.7 | Combinación AND + OR**
+
+---
 
 - **Método del controlador:** `findActiveUsersYoungOrOld()`
 - **Endpoint:** `GET /practice/active-young-or-old`
@@ -256,7 +1136,37 @@ curl http://localhost:3000/practice/not-young
 curl http://localhost:3000/practice/active-young-or-old
 ```
 
-### 3.8 Combinación compleja: AND + OR + NOT
+**Código del Controlador:**
+
+```typescript
+@Get('active-young-or-old')
+findActiveUsersYoungOrOld() {
+  return this.practiceService.findActiveUsersYoungOrOld();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findActiveUsersYoungOrOld() {
+  return this.prisma.user.findMany({
+    where: {
+      AND: [
+        { isActive: true },
+        {
+          OR: [{ age: { lt: 25 } }, { age: { gt: 40 } }],
+        },
+      ],
+    },
+  });
+}
+```
+
+---
+
+### 📂 **3.8 | Combinación compleja: AND + OR + NOT**
+
+---
 
 - **Método del controlador:** `findComplexCombination()`
 - **Endpoint:** `GET /practice/complex-combination`
@@ -266,7 +1176,40 @@ curl http://localhost:3000/practice/active-young-or-old
 curl http://localhost:3000/practice/complex-combination
 ```
 
-### 3.9 Múltiples OR anidados
+**Código del Controlador:**
+
+```typescript
+@Get('complex-combination')
+findComplexCombination() {
+  return this.practiceService.findComplexCombination();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findComplexCombination() {
+  return this.prisma.user.findMany({
+    where: {
+      AND: [
+        { isActive: true },
+        { age: { gte: 20, lte: 50 } },
+        {
+          NOT: {
+            name: { contains: 'Admin' },
+          },
+        },
+      ],
+    },
+  });
+}
+```
+
+---
+
+### 📂 **3.9 | Múltiples OR anidados**
+
+---
 
 - **Método del controlador:** `findMultipleOrConditions()`
 - **Endpoint:** `GET /practice/multiple-or`
@@ -276,7 +1219,32 @@ curl http://localhost:3000/practice/complex-combination
 curl http://localhost:3000/practice/multiple-or
 ```
 
-### 3.10 Condiciones con campos opcionales
+**Código del Controlador:**
+
+```typescript
+@Get('multiple-or')
+findMultipleOrConditions() {
+  return this.practiceService.findMultipleOrConditions();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findMultipleOrConditions() {
+  return this.prisma.user.findMany({
+    where: {
+      OR: [{ age: { lt: 20 } }, { age: { gt: 50 } }, { name: null }],
+    },
+  });
+}
+```
+
+---
+
+### 📂 **3.10 | Condiciones con campos opcionales**
+
+---
 
 - **Método del controlador:** `findActiveWithSpecificOrNoAge()`
 - **Endpoint:** `GET /practice/active-specific-age/:targetAge`
@@ -286,7 +1254,35 @@ curl http://localhost:3000/practice/multiple-or
 curl http://localhost:3000/practice/active-specific-age/30
 ```
 
-### 3.11 Búsqueda flexible por nombre O email
+**Código del Controlador:**
+
+```typescript
+@Get('active-specific-age/:targetAge')
+findActiveWithSpecificOrNoAge(
+  @Param('targetAge', ParseIntPipe) targetAge: number,
+) {
+  return this.practiceService.findActiveWithSpecificOrNoAge(targetAge);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findActiveWithSpecificOrNoAge(targetAge: number) {
+  return this.prisma.user.findMany({
+    where: {
+      isActive: true,
+      OR: [{ age: targetAge }, { age: null }],
+    },
+  });
+}
+```
+
+---
+
+### 📂 **3.11 | Búsqueda flexible por nombre O email**
+
+---
 
 - **Método del controlador:** `searchUsers()`
 - **Endpoint:** `GET /practice/search/:term`
@@ -296,7 +1292,35 @@ curl http://localhost:3000/practice/active-specific-age/30
 curl http://localhost:3000/practice/search/test
 ```
 
-### 3.12 Exclusión múltiple con NOT + OR
+**Código del Controlador:**
+
+```typescript
+@Get('search/:term')
+searchUsers(@Param('term') term: string) {
+  return this.practiceService.searchUsers(term);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+searchUsers(searchTerm: string) {
+  return this.prisma.user.findMany({
+    where: {
+      OR: [
+        { name: { contains: searchTerm } },
+        { email: { contains: searchTerm } },
+      ],
+    },
+  });
+}
+```
+
+---
+
+### 📂 **3.12 | Exclusión múltiple con NOT + OR**
+
+---
 
 - **Método del controlador:** `findUsersExcludingInactiveAndMinors()`
 - **Endpoint:** `GET /practice/exclude-inactive-minors`
@@ -306,7 +1330,34 @@ curl http://localhost:3000/practice/search/test
 curl http://localhost:3000/practice/exclude-inactive-minors
 ```
 
-### 3.13 Filtro dinámico con condiciones opcionales
+**Código del Controlador:**
+
+```typescript
+@Get('exclude-inactive-minors')
+findUsersExcludingInactiveAndMinors() {
+  return this.practiceService.findUsersExcludingInactiveAndMinors();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersExcludingInactiveAndMinors() {
+  return this.prisma.user.findMany({
+    where: {
+      NOT: {
+        OR: [{ isActive: false }, { age: { lt: 18 } }],
+      },
+    },
+  });
+}
+```
+
+---
+
+### 📂 **3.13 | Filtro dinámico con condiciones opcionales**
+
+---
 
 - **Método del controlador:** `findUsersWithOptionalFilters()`
 - **Endpoint:** `GET /practice/dynamic-filters`
@@ -321,7 +1372,65 @@ curl http://localhost:3000/practice/exclude-inactive-minors
 curl "http://localhost:3000/practice/dynamic-filters?isActive=true&minAge=25&maxAge=40&searchName=Juan"
 ```
 
-### 3.14 Combinación avanzada con múltiples niveles
+**Código del Controlador:**
+
+```typescript
+@Get('dynamic-filters')
+findUsersWithOptionalFilters(
+  @Query('isActive') isActive?: string,
+  @Query('minAge') minAge?: string,
+  @Query('maxAge') maxAge?: string,
+  @Query('searchName') searchName?: string,
+) {
+  return this.practiceService.findUsersWithOptionalFilters({
+    isActive: isActive === 'true' ? true : isActive === 'false' ? false : undefined,
+    minAge: minAge ? parseInt(minAge, 10) : undefined,
+    maxAge: maxAge ? parseInt(maxAge, 10) : undefined,
+    searchName,
+  });
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async findUsersWithOptionalFilters(filters: {
+  isActive?: boolean;
+  minAge?: number;
+  maxAge?: number;
+  searchName?: string;
+}) {
+  const where: any = {};
+
+  if (filters.isActive !== undefined) {
+    where.isActive = filters.isActive;
+  }
+
+  if (filters.minAge !== undefined || filters.maxAge !== undefined) {
+    where.age = {};
+    if (filters.minAge !== undefined) {
+      where.age.gte = filters.minAge;
+    }
+    if (filters.maxAge !== undefined) {
+      where.age.lte = filters.maxAge;
+    }
+  }
+
+  if (filters.searchName) {
+    where.name = {
+      contains: filters.searchName,
+    };
+  }
+
+  return this.prisma.user.findMany({ where });
+}
+```
+
+---
+
+### 📂 **3.14 | Combinación avanzada con múltiples niveles**
+
+---
 
 - **Método del controlador:** `findComplexMultiLevel()`
 - **Endpoint:** `GET /practice/complex-multi-level`
@@ -331,21 +1440,107 @@ curl "http://localhost:3000/practice/dynamic-filters?isActive=true&minAge=25&max
 curl http://localhost:3000/practice/complex-multi-level
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('complex-multi-level')
+findComplexMultiLevel() {
+  return this.practiceService.findComplexMultiLevel();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findComplexMultiLevel() {
+  return this.prisma.user.findMany({
+    where: {
+      OR: [
+        {
+          AND: [{ isActive: true }, { age: { gt: 25 } }],
+        },
+        {
+          AND: [{ isActive: false }, { age: { gt: 40 } }],
+        },
+      ],
+    },
+  });
+}
+```
+
 ---
 
-## NIVEL 4 - ORDENAMIENTO (ORDER BY)
+## NIVEL 4 - ORDENAMIENTO
 
-### 4.1 Ordenar por edad ascendente
+**Sinopsis:** Organización de los resultados de la consulta de forma ascendente o descendente.
+
+**Objetivos de aprendizaje:**
+
+- Ordenar registros por uno o varios campos.
+- Gestionar el ordenamiento de valores nulos (NULLS LAST).
+- Implementar ordenamiento dinámico basado en parámetros de entrada.
+
+**Métodos a enfocar:**
+
+- `orderBy`
+
+---
+
+### 📂 **4.1 | Ordenar por edad ascendente**
+
+---
 
 - **Método del controlador:** `findAllOrderedByAgeAsc()`
 - **Endpoint:** `GET /practice/ordered/age-asc`
-- **Descripción:** Retorna usuarios ordenados por edad de menor a mayor
+- **Descripción:** Organiza los registros de menor a mayor valor numérico en el campo de edad.
 
 ```bash
 curl http://localhost:3000/practice/ordered/age-asc
 ```
 
-### 4.2 Ordenar por edad descendente
+**Código del Controlador:**
+
+```typescript
+@Get('ordered/age-asc')
+findAllOrderedByAgeAsc() {
+  return this.practiceService.findAllOrderedByAgeAsc();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findAllOrderedByAgeAsc() {
+  return this.prisma.user.findMany({
+    orderBy: {
+      age: 'asc',
+    },
+  });
+}
+```
+
+**Espejo SQL:**
+
+```sql
+SELECT * FROM "User" ORDER BY "age" ASC;
+```
+
+**Resultado Esperado:**
+
+```json
+[
+  { "name": "Roberto Jiménez", "age": 18 },
+  { "name": "Carmen Morales", "age": 21 },
+  { "name": "usuario1@email.com", "age": 22 },
+  ...
+]
+```
+
+---
+
+### 📂 **4.2 | Ordenar por edad descendente**
+
+---
 
 - **Método del controlador:** `findAllOrderedByAgeDesc()`
 - **Endpoint:** `GET /practice/ordered/age-desc`
@@ -355,7 +1550,32 @@ curl http://localhost:3000/practice/ordered/age-asc
 curl http://localhost:3000/practice/ordered/age-desc
 ```
 
-### 4.3 Ordenar por nombre alfabéticamente
+**Código del Controlador:**
+
+```typescript
+@Get('ordered/age-desc')
+findAllOrderedByAgeDesc() {
+  return this.practiceService.findAllOrderedByAgeDesc();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findAllOrderedByAgeDesc() {
+  return this.prisma.user.findMany({
+    orderBy: {
+      age: 'desc',
+    },
+  });
+}
+```
+
+---
+
+### 📂 **4.3 | Ordenar por nombre alfabéticamente**
+
+---
 
 - **Método del controlador:** `findAllOrderedByName()`
 - **Endpoint:** `GET /practice/ordered/name`
@@ -365,17 +1585,67 @@ curl http://localhost:3000/practice/ordered/age-desc
 curl http://localhost:3000/practice/ordered/name
 ```
 
-### 4.4 Ordenar por fecha de creación (más recientes primero)
+**Código del Controlador:**
+
+```typescript
+@Get('ordered/name')
+findAllOrderedByName() {
+  return this.practiceService.findAllOrderedByName();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findAllOrderedByName() {
+  return this.prisma.user.findMany({
+    orderBy: {
+      name: 'asc',
+    },
+  });
+}
+```
+
+---
+
+### 📂 **4.4 | Ordenar por fecha de creación (más recientes primero)**
+
+---
 
 - **Método del controlador:** `findAllOrderedByNewest()`
 - **Endpoint:** `GET /practice/ordered/newest`
-- **Descripción:** Retorna usuarios ordenados por fecha de creación, más recientes primero
+- **Descripción:** Clasifica por marcas temporales de forma descendente para mostrar lo más reciente al inicio.
 
 ```bash
 curl http://localhost:3000/practice/ordered/newest
 ```
 
-### 4.5 Ordenar por fecha de creación (más antiguos primero)
+**Código del Controlador:**
+
+```typescript
+@Get('ordered/newest')
+findAllOrderedByNewest() {
+  return this.practiceService.findAllOrderedByNewest();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findAllOrderedByNewest() {
+  return this.prisma.user.findMany({
+    orderBy: {
+      createdAt: 'desc',
+    },
+  });
+}
+```
+
+---
+
+### 📂 **4.5 | Ordenar por fecha de creación (más antiguos primero)**
+
+---
 
 - **Método del controlador:** `findAllOrderedByOldest()`
 - **Endpoint:** `GET /practice/ordered/oldest`
@@ -385,17 +1655,68 @@ curl http://localhost:3000/practice/ordered/newest
 curl http://localhost:3000/practice/ordered/oldest
 ```
 
-### 4.6 Ordenamiento múltiple (activo y edad)
+**Código del Controlador:**
+
+```typescript
+@Get('ordered/oldest')
+findAllOrderedByOldest() {
+  return this.practiceService.findAllOrderedByOldest();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findAllOrderedByOldest() {
+  return this.prisma.user.findMany({
+    orderBy: {
+      createdAt: 'asc',
+    },
+  });
+}
+```
+
+---
+
+### 📂 **4.6 | Ordenamiento múltiple (activo y edad)**
+
+---
 
 - **Método del controlador:** `findAllOrderedByActiveAndAge()`
 - **Endpoint:** `GET /practice/ordered/active-and-age`
-- **Descripción:** Retorna usuarios ordenados por estado activo (descendente) y luego por edad (ascendente)
+- **Descripción:** Demuestra la precedencia de ordenamiento: si hay empates en el estado activo, se desglosa por edad.
 
 ```bash
 curl http://localhost:3000/practice/ordered/active-and-age
 ```
 
-### 4.7 Ordenamiento múltiple complejo
+**Código del Controlador:**
+
+```typescript
+@Get('ordered/active-and-age')
+findAllOrderedByActiveAndAge() {
+  return this.practiceService.findAllOrderedByActiveAndAge();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findAllOrderedByActiveAndAge() {
+  return this.prisma.user.findMany({
+    orderBy: [
+      { isActive: 'desc' }, // Primero activos (true antes que false)
+      { age: 'asc' }, // Luego por edad ascendente
+    ],
+  });
+}
+```
+
+---
+
+### 📂 **4.7 | Ordenamiento múltiple complejo**
+
+---
 
 - **Método del controlador:** `findAllOrderedMultiple()`
 - **Endpoint:** `GET /practice/ordered/multiple`
@@ -405,7 +1726,44 @@ curl http://localhost:3000/practice/ordered/active-and-age
 curl http://localhost:3000/practice/ordered/multiple
 ```
 
-### 4.8 Ordenamiento con filtros (activos por edad)
+**Código del Controlador:**
+
+```typescript
+@Get('ordered/multiple')
+findAllOrderedMultiple() {
+  return this.practiceService.findAllOrderedMultiple();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findAllOrderedMultiple() {
+  return this.prisma.user.findMany({
+    orderBy: [{ isActive: 'desc' }, { age: 'desc' }, { name: 'asc' }],
+  });
+}
+```
+
+**Espejo SQL:**
+
+```sql
+SELECT * FROM "User" ORDER BY "isActive" DESC, "age" DESC, "name" ASC;
+```
+
+---
+
+### 💡 Desafíos Extra - Nivel 4
+
+1. **Ordenando por Nulos**: ¿Qué pasa con los usuarios que no tienen edad (`age: null`) cuando ordenas por edad? Investiga `nullsFirst` y `nullsLast` en la documentación de Prisma.
+2. **Múltiples Criterios**: Intenta modificar el endpoint `4.2` para que si dos personas tienen la misma edad, se ordenen alfabéticamente por nombre.
+3. **Performance**: ¿Sabías que ordenar por campos que no tienen un índice (`index`) puede ser lento en tablas grandes? Considera qué campos de `User` deberían estar indexados.
+
+---
+
+### 📂 **4.8 | Ordenamiento con filtros (activos por edad)**
+
+---
 
 - **Método del controlador:** `findActiveUsersOrderedByAge()`
 - **Endpoint:** `GET /practice/ordered/active-by-age`
@@ -415,7 +1773,111 @@ curl http://localhost:3000/practice/ordered/multiple
 curl http://localhost:3000/practice/ordered/active-by-age
 ```
 
-### 4.11 Ordenamiento dinámico
+**Código del Controlador:**
+
+```typescript
+@Get('ordered/active-by-age')
+findActiveUsersOrderedByAge() {
+  return this.practiceService.findActiveUsersOrderedByAge();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findActiveUsersOrderedByAge() {
+  return this.prisma.user.findMany({
+    where: {
+      isActive: true,
+    },
+    orderBy: {
+      age: 'asc',
+    },
+  });
+}
+```
+
+---
+
+### 📂 **4.9 | Ordenamiento con múltiples filtros**
+
+---
+
+- **Método del controlador:** `findFilteredAndOrdered()`
+- **Endpoint:** `GET /practice/ordered/filtered-asc`
+- **Descripción:** Combina la segmentación geográfica/demográfica (where) con la presentación ordenada (orderBy).
+- **Concepto:** Combinar `where` con `orderBy`
+
+```bash
+curl http://localhost:3000/practice/ordered/filtered-asc
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('ordered/filtered-asc')
+findFilteredAndOrdered() {
+  return this.practiceService.findFilteredAndOrdered();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findFilteredAndOrdered() {
+  return this.prisma.user.findMany({
+    where: {
+      isActive: true,
+      age: { gte: 25 },
+    },
+    orderBy: {
+      createdAt: 'desc',
+    },
+  });
+}
+```
+
+---
+
+### 📂 **4.10 | Manejar valores NULL en ordenamiento**
+
+---
+
+- **Método del controlador:** `findAllOrderedByAgeNullsLast()`
+- **Endpoint:** `GET /practice/ordered/age-nulls-last`
+- **Descripción:** Ordenar por edad ascendente, poniendo los nulos al final
+- **Concepto:** Comportamiento predeterminado de Prisma con NULLs
+
+```bash
+curl http://localhost:3000/practice/ordered/age-nulls-last
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('ordered/age-nulls-last')
+findAllOrderedByAgeNullsLast() {
+  return this.practiceService.findAllOrderedByAgeNullsLast();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findAllOrderedByAgeNullsLast() {
+  return this.prisma.user.findMany({
+    orderBy: {
+      age: 'asc', // NULL aparecerán al final
+    },
+  });
+}
+```
+
+---
+
+### 📂 **4.11 | Ordenamiento dinámico**
+
+---
 
 - **Método del controlador:** `findAllWithDynamicOrder()`
 - **Endpoint:** `GET /practice/ordered/dynamic`
@@ -428,21 +1890,129 @@ curl http://localhost:3000/practice/ordered/active-by-age
 curl "http://localhost:3000/practice/ordered/dynamic?field=age&direction=desc"
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('ordered/dynamic')
+findAllWithDynamicOrder(
+  @Query('field') field: 'name' | 'age' | 'createdAt' | 'email',
+  @Query('direction') direction: 'asc' | 'desc' = 'asc',
+) {
+  return this.practiceService.findAllWithDynamicOrder(field, direction);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findAllWithDynamicOrder(
+  field: 'name' | 'age' | 'createdAt' | 'email',
+  direction: 'asc' | 'desc' = 'asc',
+) {
+  return this.prisma.user.findMany({
+    orderBy: {
+      [field]: direction,
+    },
+  });
+}
+```
+
 ---
 
-## NIVEL 5 - PAGINACIÓN (SKIP Y TAKE)
+### 📂 **4.12 | Ordenamiento con selección de campos**
 
-### 5.1 Primeros 5 usuarios (take)
+---
+
+- **Método del controlador:** `findNamesOrderedByAge()`
+- **Endpoint:** `GET /practice/ordered/names-only`
+- **Descripción:** Retorna solo id, nombre y edad, ordenado por edad ascendente
+- **Concepto:** `orderBy` junto con `select`
+
+```bash
+curl http://localhost:3000/practice/ordered/names-only
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('ordered/names-only')
+findNamesOrderedByAge() {
+  return this.practiceService.findNamesOrderedByAge();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findNamesOrderedByAge() {
+  return this.prisma.user.findMany({
+    select: {
+      id: true,
+      name: true,
+      age: true,
+    },
+    orderBy: {
+      age: 'asc',
+    },
+  });
+}
+```
+
+---
+
+## NIVEL 5 - PAGINACIÓN
+
+**Sinopsis:** Segmentación de conjuntos de datos para mejorar el rendimiento y la experiencia de usuario.
+
+**Objetivos de aprendizaje:**
+
+- Implementar paginación basada en desplazamiento (`skip` / `take`).
+- Calcular dinámicamente el salto de registros basado en la página actual.
+- Entender la importancia del ordenamiento determinista al paginar.
+
+**Métodos a enfocar:**
+
+- `skip`
+- `take`
+
+---
+
+### 📂 **5.1 | Limitar resultados (take)**
+
+---
 
 - **Método del controlador:** `findFirst5Users()`
 - **Endpoint:** `GET /practice/paginated/first-5`
-- **Descripción:** Retorna solo los primeros 5 usuarios
+- **Descripción:** Restringe el número de registros devueltos por la consulta. Equivalente a `LIMIT` en SQL.
 
 ```bash
 curl http://localhost:3000/practice/paginated/first-5
 ```
 
-### 5.2 Saltar primeros 10 usuarios (skip)
+**Código del Controlador:**
+
+```typescript
+@Get('paginated/first-5')
+findFirst5Users() {
+  return this.practiceService.findFirst5Users();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findFirst5Users() {
+  return this.prisma.user.findMany({
+    take: 5,
+  });
+}
+```
+
+---
+
+### 📂 **5.2 | Saltar primeros 10 usuarios (skip)**
+
+---
 
 - **Método del controlador:** `findUsersSkipping10()`
 - **Endpoint:** `GET /practice/paginated/skip-10`
@@ -452,7 +2022,74 @@ curl http://localhost:3000/practice/paginated/first-5
 curl http://localhost:3000/practice/paginated/skip-10
 ```
 
-### 5.4 Paginación básica (skip + take)
+**Código del Controlador:**
+
+```typescript
+@Get('paginated/skip-10')
+findUsersSkipping10() {
+  return this.practiceService.findUsersSkipping10();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersSkipping10() {
+  return this.prisma.user.findMany({
+    skip: 10,
+  });
+}
+```
+
+---
+
+### 📂 **5.3 | Paginación básica (skip + take)**
+
+---
+
+- **Método del controlador:** `findUsersPage2()`
+- **Endpoint:** `GET /practice/paginated/page-2`
+- **Descripción:** Combina el salto de registros con el límite para obtener una 'ventana' específica de datos.
+- **Concepto:** Aproximación manual a la página N.
+
+```bash
+curl http://localhost:3000/practice/paginated/page-2
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('paginated/page-2')
+findUsersPage2() {
+  return this.practiceService.findUsersPage2();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersPage2() {
+  return this.prisma.user.findMany({
+    skip: 5,
+    take: 10,
+  });
+}
+```
+
+**Espejo SQL:**
+
+```sql
+SELECT * FROM "User" LIMIT 5 OFFSET 5;
+```
+
+**Resultado Esperado:**
+Los usuarios con ID del 6 al 10 (según el orden por defecto del motor).
+
+---
+
+### 📂 **5.4 | Paginación básica (skip + take)**
+
+---
 
 - **Método del controlador:** `findUsersByPage()`
 - **Endpoint:** `GET /practice/paginated/page`
@@ -465,7 +2102,36 @@ curl http://localhost:3000/practice/paginated/skip-10
 curl "http://localhost:3000/practice/paginated/page?page=2&pageSize=10"
 ```
 
-### 5.5 Paginación con ordenamiento
+**Código del Controlador:**
+
+```typescript
+@Get('paginated/page')
+findUsersByPage(
+  @Query('page', ParseIntPipe) page: number,
+  @Query('pageSize', ParseIntPipe) pageSize: number,
+) {
+  return this.practiceService.findUsersByPage(page, pageSize);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersByPage(page: number, pageSize: number) {
+  const skip = (page - 1) * pageSize;
+
+  return this.prisma.user.findMany({
+    skip: skip,
+    take: pageSize,
+  });
+}
+```
+
+---
+
+### 📂 **5.5 | Paginación con ordenamiento**
+
+---
 
 - **Método del controlador:** `findUsersByPageOrdered()`
 - **Endpoint:** `GET /practice/paginated/page-ordered`
@@ -478,7 +2144,39 @@ curl "http://localhost:3000/practice/paginated/page?page=2&pageSize=10"
 curl "http://localhost:3000/practice/paginated/page-ordered?page=2&pageSize=10"
 ```
 
-### 5.6 Paginación con filtros (solo activos)
+**Código del Controlador:**
+
+```typescript
+@Get('paginated/page-ordered')
+findUsersByPageOrdered(
+  @Query('page', ParseIntPipe) page: number,
+  @Query('pageSize', ParseIntPipe) pageSize: number,
+) {
+  return this.practiceService.findUsersByPageOrdered(page, pageSize);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersByPageOrdered(page: number, pageSize: number) {
+  const skip = (page - 1) * pageSize;
+
+  return this.prisma.user.findMany({
+    skip: skip,
+    take: pageSize,
+    orderBy: {
+      age: 'asc',
+    },
+  });
+}
+```
+
+---
+
+### 📂 **5.6 | Paginación con filtros (solo activos)**
+
+---
 
 - **Método del controlador:** `findActiveUsersPaginated()`
 - **Endpoint:** `GET /practice/paginated/active`
@@ -491,7 +2189,42 @@ curl "http://localhost:3000/practice/paginated/page-ordered?page=2&pageSize=10"
 curl "http://localhost:3000/practice/paginated/active?page=1&pageSize=10"
 ```
 
-### 5.7 Paginación con metadata completa
+**Código del Controlador:**
+
+```typescript
+@Get('paginated/active')
+findActiveUsersPaginated(
+  @Query('page', ParseIntPipe) page: number,
+  @Query('pageSize', ParseIntPipe) pageSize: number,
+) {
+  return this.practiceService.findActiveUsersPaginated(page, pageSize);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findActiveUsersPaginated(page: number, pageSize: number) {
+  const skip = (page - 1) * pageSize;
+
+  return this.prisma.user.findMany({
+    where: {
+      isActive: true,
+    },
+    skip: skip,
+    take: pageSize,
+    orderBy: {
+      createdAt: 'desc',
+    },
+  });
+}
+```
+
+---
+
+### 📂 **5.7 | Paginación con metadata completa**
+
+---
 
 - **Método del controlador:** `findUsersPaginatedWithMeta()`
 - **Endpoint:** `GET /practice/paginated/with-meta`
@@ -504,10 +2237,337 @@ curl "http://localhost:3000/practice/paginated/active?page=1&pageSize=10"
 curl "http://localhost:3000/practice/paginated/with-meta?page=1&pageSize=10"
 ```
 
-### 5.8 Paginación filtrada con metadata
+**Código del Controlador:**
+
+```typescript
+@Get('paginated/with-meta')
+findUsersPaginatedWithMeta(
+  @Query('page', ParseIntPipe) page: number,
+  @Query('pageSize', ParseIntPipe) pageSize: number,
+) {
+  return this.practiceService.findUsersPaginatedWithMeta(page, pageSize);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async findUsersPaginatedWithMeta(page: number, pageSize: number) {
+  const skip = (page - 1) * pageSize;
+
+  // Consulta paralela: obtener datos y contar total
+  const [users, total] = await Promise.all([
+    this.prisma.user.findMany({
+      skip: skip,
+      take: pageSize,
+      orderBy: {
+        createdAt: 'desc',
+      },
+    }),
+    this.prisma.user.count(),
+  ]);
+
+  const totalPages = Math.ceil(total / pageSize);
+  const hasNextPage = page < totalPages;
+  const hasPreviousPage = page > 1;
+
+  return {
+    data: users,
+    meta: {
+      total,
+      page,
+      pageSize,
+      totalPages,
+      hasNextPage,
+      hasPreviousPage,
+    },
+  };
+}
+```
+
+---
+
+### 📂 **5.8 | Paginación filtrada con metadata**
+
+---
 
 - **Método del controlador:** `findFilteredUsersPaginated()`
 - **Endpoint:** `GET /practice/paginated/filtered`
+- **Descripción:** Retorna una página de usuarios filtrados con metadata
+- **Parámetros:**
+  - `page`: número de página
+  - `pageSize`: tamaño de página
+  - `isActive`: true/false (opcional)
+  - `minAge`: edad mínima (opcional)
+  - `maxAge`: edad máxima (opcional)
+
+```bash
+curl "http://localhost:3000/practice/paginated/filtered?page=1&pageSize=10&isActive=true&minAge=20"
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('paginated/filtered')
+findFilteredUsersPaginated(
+  @Query('page', ParseIntPipe) page: number,
+  @Query('pageSize', ParseIntPipe) pageSize: number,
+  @Query('isActive') isActive?: string,
+  @Query('minAge') minAge?: string,
+  @Query('maxAge') maxAge?: string,
+) {
+  const filters: any = {};
+  if (isActive !== undefined) {
+    filters.isActive = isActive === 'true';
+  }
+  if (minAge) {
+    filters.minAge = parseInt(minAge, 10);
+  }
+  if (maxAge) {
+    filters.maxAge = parseInt(maxAge, 10);
+  }
+
+  return this.practiceService.findFilteredUsersPaginated(
+    page,
+    pageSize,
+    filters,
+  );
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async findFilteredUsersPaginated(
+  page: number,
+  pageSize: number,
+  filters?: {
+    isActive?: boolean;
+    minAge?: number;
+    maxAge?: number;
+  },
+) {
+  const skip = (page - 1) * pageSize;
+
+  // Construir where dinámicamente
+  const where: any = {};
+  if (filters?.isActive !== undefined) {
+    where.isActive = filters.isActive;
+  }
+  if (filters?.minAge !== undefined || filters?.maxAge !== undefined) {
+    where.age = {};
+    if (filters.minAge !== undefined) {
+      where.age.gte = filters.minAge;
+    }
+    if (filters.maxAge !== undefined) {
+      where.age.lte = filters.maxAge;
+    }
+  }
+
+  const [users, total] = await Promise.all([
+    this.prisma.user.findMany({
+      where,
+      skip: skip,
+      take: pageSize,
+      orderBy: {
+        createdAt: 'desc',
+      },
+    }),
+    this.prisma.user.count({ where }),
+  ]);
+
+  return {
+    data: users,
+    meta: {
+      total,
+      page,
+      pageSize,
+      totalPages: Math.ceil(total / pageSize),
+    },
+  };
+}
+```
+
+---
+
+### 📂 **5.9 | Cursor pagination básica**
+
+---
+
+- **Método del controlador:** `findUsersAfterCursor()`
+- **Endpoint:** `GET /practice/paginated/cursor?cursor=...&take=...`
+- **Descripción:** Obtiene registros después de un cursor específico (más eficiente para grandes datasets)
+
+```bash
+curl "http://localhost:3000/practice/paginated/cursor?cursor=10&take=5"
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('paginated/cursor')
+findUsersAfterCursor(
+  @Query('cursor', ParseIntPipe) cursorId: number,
+  @Query('take', ParseIntPipe) take: number = 10,
+) {
+  return this.practiceService.findUsersAfterCursor(cursorId, take);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersAfterCursor(cursorId: number, take: number = 10) {
+  return this.prisma.user.findMany({
+    take: take,
+    skip: 1, // Saltar el cursor mismo
+    cursor: {
+      id: cursorId,
+    },
+    orderBy: {
+      id: 'asc',
+    },
+  });
+}
+```
+
+---
+
+### 📂 **5.10 | Cursor pagination completa**
+
+---
+
+- **Método del controlador:** `findUsersCursorPaginated()`
+- **Endpoint:** `GET /practice/paginated/cursor-complete?cursor=...&take=...`
+- **Descripción:** Paginación por cursor con metadata del siguiente cursor
+
+```bash
+curl "http://localhost:3000/practice/paginated/cursor-complete?cursor=10&take=5"
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('paginated/cursor-complete')
+findUsersCursorPaginated(
+  @Query('cursor') cursor?: string,
+  @Query('take', ParseIntPipe) take: number = 10,
+) {
+  const cursorId = cursor ? parseInt(cursor, 10) : undefined;
+  return this.practiceService.findUsersCursorPaginated(cursorId, take);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async findUsersCursorPaginated(cursorId?: number, take: number = 10) {
+  const users = await this.prisma.user.findMany({
+    take: take + 1, // Traer uno extra para saber si hay más
+    ...(cursorId && {
+      skip: 1,
+      cursor: {
+        id: cursorId,
+      },
+    }),
+    orderBy: {
+      id: 'asc',
+    },
+  });
+
+  const hasNextPage = users.length > take;
+  const data = hasNextPage ? users.slice(0, -1) : users;
+  const nextCursor = hasNextPage ? data[data.length - 1].id : null;
+
+  return {
+    data,
+    meta: {
+      nextCursor,
+      hasNextPage,
+    },
+  };
+}
+```
+
+---
+
+### 📂 **5.11 | Obtener rango específico**
+
+---
+
+- **Método del controlador:** `findUsersInRange()`
+- **Endpoint:** `GET /practice/paginated/range?from=...&to=...`
+- **Descripción:** Obtiene un rango específico de registros (ej. 20 al 30)
+
+```bash
+curl "http://localhost:3000/practice/paginated/range?from=20&to=30"
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('paginated/range')
+findUsersInRange(
+  @Query('from', ParseIntPipe) from: number,
+  @Query('to', ParseIntPipe) to: number,
+) {
+  return this.practiceService.findUsersInRange(from, to);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersInRange(from: number, to: number) {
+  const skip = from - 1;
+  const take = to - from + 1;
+
+  return this.prisma.user.findMany({
+    skip: skip,
+    take: take,
+    orderBy: {
+      id: 'asc',
+    },
+  });
+}
+```
+
+---
+
+### 📂 **5.12 | Últimos N usuarios**
+
+---
+
+- **Método del controlador:** `findLastNUsers()`
+- **Endpoint:** `GET /practice/paginated/last/:n`
+- **Descripción:** Retorna los últimos N usuarios creados
+
+```bash
+curl http://localhost:3000/practice/paginated/last/5
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('paginated/last/:n')
+findLastNUsers(@Param('n', ParseIntPipe) n: number) {
+  return this.practiceService.findLastNUsers(n);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findLastNUsers(n: number) {
+  return this.prisma.user.findMany({
+    take: n,
+    orderBy: {
+      createdAt: 'desc',
+    },
+  });
+}
+```
+
 - **Descripción:** Retorna usuarios filtrados con metadata de paginación
 - **Parámetros:**
   - `page`: número de página
@@ -572,31 +2632,122 @@ curl "http://localhost:3000/practice/paginated/range?from=10&to=20"
 curl http://localhost:3000/practice/paginated/last/5
 ```
 
+**Espejo SQL:**
+
+```sql
+SELECT * FROM "User" ORDER BY "id" DESC LIMIT 5;
+```
+
 ---
 
-## NIVEL 6 - AGREGACIONES (COUNT, AGGREGATE, GROUPBY)
+### 💡 Desafíos Extra - Nivel 5
 
-### 6.1 Contar todos los usuarios
+1. **La última página**: ¿Qué devuelve Prisma si pides `skip: 100` en una tabla de 25 registros?
+2. **Offset vs Cursor**: Investiga por qué el `skip/take` (Offset) se vuelve lento en tablas de millones de registros y por qué el Nivel `5.9` (Cursor) es la solución estándar de la industria.
+3. **Página Dinámica**: Intenta crear un comando `curl` que traiga la página 3, con un tamaño de 4 registros cada una. ¿Cuál serian el `skip` y el `take`?
+
+---
+
+## NIVEL 6 - AGREGACIONES Y AGRUPACIÓN
+
+**Sinopsis:** Obtención de información estadística y resumen de datos mediante agrupamiento.
+
+**Objetivos de aprendizaje:**
+
+- Ejecutar funciones acumuladoras (`COUNT`, `SUM`, `AVG`, `MIN`, `MAX`).
+- Agrupar registros por campos específicos utilizando `groupBy`.
+- Aplicar filtros a grupos calculados mediante la cláusula `having`.
+
+**Métodos a enfocar:**
+
+- `aggregate()`
+- `count()`
+- `groupBy()`
+- `having`
+
+---
+
+### 📂 **6.1 | Contar todos los usuarios**
+
+---
 
 - **Método del controlador:** `countAllUsers()`
 - **Endpoint:** `GET /practice/stats/count-all`
-- **Descripción:** Retorna el total de usuarios en la base de datos
+- **Descripción:** Operación básica para obtener el volumen total de registros en la tabla.
 
 ```bash
 curl http://localhost:3000/practice/stats/count-all
 ```
 
-### 6.2 Contar usuarios activos
+**Código del Controlador:**
+
+```typescript
+@Get('stats/count-all')
+countUsers() {
+  return this.practiceService.countUsers();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+countUsers() {
+  return this.prisma.user.count();
+}
+```
+
+**Espejo SQL:**
+
+```sql
+SELECT COUNT(*) FROM "User";
+```
+
+**Resultado Esperado:**
+
+```json
+25
+```
+
+---
+
+### 📂 **6.2 | Contar usuarios activos**
+
+---
 
 - **Método del controlador:** `countActiveUsers()`
 - **Endpoint:** `GET /practice/stats/count-active`
-- **Descripción:** Retorna el total de usuarios activos
+- **Descripción:** Utiliza la cláusula `where` dentro de `count()` para segmentar el conteo.
 
 ```bash
 curl http://localhost:3000/practice/stats/count-active
 ```
 
-### 6.3 Contar usuarios activos mayores de 30
+**Código del Controlador:**
+
+```typescript
+@Get('stats/count-active')
+countActiveUsers() {
+  return this.practiceService.countActiveUsers();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+countActiveUsers() {
+  return this.prisma.user.count({
+    where: {
+      isActive: true,
+    },
+  });
+}
+```
+
+---
+
+### 📂 **6.3 | Contar usuarios activos mayores de 30**
+
+---
 
 - **Método del controlador:** `countActiveUsersOlderThan30()`
 - **Endpoint:** `GET /practice/stats/count-active-older-30`
@@ -606,7 +2757,33 @@ curl http://localhost:3000/practice/stats/count-active
 curl http://localhost:3000/practice/stats/count-active-older-30
 ```
 
-### 6.4 Contar usuarios con edad definida
+**Código del Controlador:**
+
+```typescript
+@Get('stats/count-active-older-30')
+countActiveUsersOlderThan30() {
+  return this.practiceService.countActiveUsersOlderThan30();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+countActiveUsersOlderThan30() {
+  return this.prisma.user.count({
+    where: {
+      isActive: true,
+      age: { gt: 30 },
+    },
+  });
+}
+```
+
+---
+
+### 📂 **6.4 | Contar usuarios con edad definida**
+
+---
 
 - **Método del controlador:** `countUsersWithAge()`
 - **Endpoint:** `GET /practice/stats/count-with-age`
@@ -616,7 +2793,32 @@ curl http://localhost:3000/practice/stats/count-active-older-30
 curl http://localhost:3000/practice/stats/count-with-age
 ```
 
-### 6.5 Edad promedio
+**Código del Controlador:**
+
+```typescript
+@Get('stats/count-with-age')
+countUsersWithAge() {
+  return this.practiceService.countUsersWithAge();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+countUsersWithAge() {
+  return this.prisma.user.count({
+    where: {
+      age: { not: null },
+    },
+  });
+}
+```
+
+---
+
+### 📂 **6.5 | Edad promedio**
+
+---
 
 - **Método del controlador:** `getAverageAge()`
 - **Endpoint:** `GET /practice/stats/average-age`
@@ -626,7 +2828,32 @@ curl http://localhost:3000/practice/stats/count-with-age
 curl http://localhost:3000/practice/stats/average-age
 ```
 
-### 6.6 Suma de edades
+**Código del Controlador:**
+
+```typescript
+@Get('stats/average-age')
+getAverageAge() {
+  return this.practiceService.averageAge();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+averageAge() {
+  return this.prisma.user.aggregate({
+    _avg: {
+      age: true,
+    },
+  });
+}
+```
+
+---
+
+### 📂 **6.6 | Suma de edades**
+
+---
 
 - **Método del controlador:** `getSumOfAges()`
 - **Endpoint:** `GET /practice/stats/sum-ages`
@@ -636,7 +2863,32 @@ curl http://localhost:3000/practice/stats/average-age
 curl http://localhost:3000/practice/stats/sum-ages
 ```
 
-### 6.7 Edad mínima
+**Código del Controlador:**
+
+```typescript
+@Get('stats/sum-ages')
+getSumOfAges() {
+  return this.practiceService.sumAges();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+sumAges() {
+  return this.prisma.user.aggregate({
+    _sum: {
+      age: true,
+    },
+  });
+}
+```
+
+---
+
+### 📂 **6.7 | Edad mínima**
+
+---
 
 - **Método del controlador:** `getMinAge()`
 - **Endpoint:** `GET /practice/stats/min-age`
@@ -646,7 +2898,33 @@ curl http://localhost:3000/practice/stats/sum-ages
 curl http://localhost:3000/practice/stats/min-age
 ```
 
-### 6.8 Edad máxima
+**Código del Controlador:**
+
+```typescript
+@Get('stats/min-age')
+getMinAge() {
+  return this.practiceService.getMinAge();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async getMinAge() {
+  const result = await this.prisma.user.aggregate({
+    _min: {
+      age: true,
+    },
+  });
+  return result._min.age;
+}
+```
+
+---
+
+### 📂 **6.8 | Edad máxima**
+
+---
 
 - **Método del controlador:** `getMaxAge()`
 - **Endpoint:** `GET /practice/stats/max-age`
@@ -656,7 +2934,33 @@ curl http://localhost:3000/practice/stats/min-age
 curl http://localhost:3000/practice/stats/max-age
 ```
 
-### 6.9 Estadísticas completas de edad
+**Código del Controlador:**
+
+```typescript
+@Get('stats/max-age')
+getMaxAge() {
+  return this.practiceService.getMaxAge();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async getMaxAge() {
+  const result = await this.prisma.user.aggregate({
+    _max: {
+      age: true,
+    },
+  });
+  return result._max.age;
+}
+```
+
+---
+
+### 📂 **6.9 | Estadísticas completas de edad**
+
+---
 
 - **Método del controlador:** `getUserAgeStats()`
 - **Endpoint:** `GET /practice/stats/age-stats`
@@ -666,7 +2970,42 @@ curl http://localhost:3000/practice/stats/max-age
 curl http://localhost:3000/practice/stats/age-stats
 ```
 
-### 6.10 Estadísticas de usuarios activos
+**Código del Controlador:**
+
+```typescript
+@Get('stats/age-stats')
+getUserAgeStats() {
+  return this.practiceService.getUserAgeStats();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async getUserAgeStats() {
+  const result = await this.prisma.user.aggregate({
+    _count: true,
+    _avg: { age: true },
+    _min: { age: true },
+    _max: { age: true },
+    _sum: { age: true },
+  });
+
+  return {
+    totalUsers: result._count,
+    averageAge: result._avg.age,
+    youngestAge: result._min.age,
+    oldestAge: result._max.age,
+    sumOfAges: result._sum.age,
+  };
+}
+```
+
+---
+
+### 📂 **6.10 | Estadísticas de usuarios activos**
+
+---
 
 - **Método del controlador:** `getActiveUsersStats()`
 - **Endpoint:** `GET /practice/stats/active-stats`
@@ -676,7 +3015,43 @@ curl http://localhost:3000/practice/stats/age-stats
 curl http://localhost:3000/practice/stats/active-stats
 ```
 
-### 6.11 Agrupar por estado activo
+**Código del Controlador:**
+
+```typescript
+@Get('stats/active-stats')
+getActiveUsersStats() {
+  return this.practiceService.getActiveUsersStats();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async getActiveUsersStats() {
+  const result = await this.prisma.user.aggregate({
+    where: {
+      isActive: true,
+    },
+    _count: true,
+    _avg: { age: true },
+    _min: { age: true },
+    _max: { age: true },
+  });
+
+  return {
+    activeUsers: result._count,
+    averageAge: result._avg.age,
+    youngestAge: result._min.age,
+    oldestAge: result._max.age,
+  };
+}
+```
+
+---
+
+### 📂 **6.11 | Agrupar por estado activo**
+
+---
 
 - **Método del controlador:** `getUsersByActiveStatus()`
 - **Endpoint:** `GET /practice/stats/group-by-active`
@@ -686,17 +3061,174 @@ curl http://localhost:3000/practice/stats/active-stats
 curl http://localhost:3000/practice/stats/group-by-active
 ```
 
-### 6.12 Estadísticas agrupadas por activo
+**Código del Controlador:**
+
+```typescript
+@Get('stats/group-by-active')
+getUsersByActiveStatus() {
+  return this.practiceService.getUsersByActiveStatus();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async getUsersByActiveStatus() {
+  return this.prisma.user.groupBy({
+    by: ['isActive'],
+    _count: true,
+  });
+}
+```
+
+**Espejo SQL:**
+
+```sql
+SELECT "isActive", COUNT(*) FROM "User" GROUP BY "isActive";
+```
+
+**Resultado Esperado:**
+
+```json
+[
+  { "isActive": 0, "_count": { "id": 4 } },
+  { "isActive": 1, "_count": { "id": 21 } }
+]
+```
+
+---
+
+### 📂 **6.12 | Estadísticas agrupadas por activo**
+
+---
 
 - **Método del controlador:** `getUserStatsGroupedByActive()`
 - **Endpoint:** `GET /practice/stats/group-stats`
 - **Descripción:** Agrupa por estado activo con estadísticas de edad por grupo
+- **Concepto:** Agrupación y conteo simultáneo
+
+> [!TIP]
+> **Object Shorthand**: Recuerda que al retornar objetos en el Service, `{ total, active }` crea automáticamente las llaves con esos nombres.
 
 ```bash
 curl http://localhost:3000/practice/stats/group-stats
 ```
 
-### 6.15 Dashboard completo con estadísticas
+**Código del Controlador:**
+
+```typescript
+@Get('stats/group-stats')
+getUserStatsGroupedByActive() {
+  return this.practiceService.getUserStatsGroupedByActive();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async getUserStatsGroupedByActive() {
+  return this.prisma.user.groupBy({
+    by: ['isActive'],
+    _count: true,
+    _avg: {
+      age: true,
+    },
+  });
+}
+```
+
+---
+
+### 📂 **6.13 | GroupBy con having**
+
+---
+
+- **Método del controlador:** `getActiveGroupsWithMoreThan5()`
+- **Endpoint:** `GET /practice/group/active-more-than-5`
+- **Descripción:** Agrupa por estado activo y filtra grupos que tengan más de 5 registros
+- **Concepto:** Filtros aplicados DESPUÉS de la agrupación
+
+```bash
+curl http://localhost:3000/practice/group/active-more-than-5
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('group/active-more-than-5')
+getActiveGroupsWithMoreThan5() {
+  return this.practiceService.getActiveGroupsWithMoreThan5();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async getActiveGroupsWithMoreThan5() {
+  return this.prisma.user.groupBy({
+    by: ['isActive'],
+    _count: true,
+    having: {
+      isActive: {
+        _count: {
+          gt: 5,
+        },
+      },
+    },
+  });
+}
+```
+
+---
+
+### 📂 **6.14 | GroupBy con where y having**
+
+---
+
+- **Método del controlador:** `getAgeGroupsFiltered()`
+- **Endpoint:** `GET /practice/group/age-filtered`
+- **Descripción:** Filtra usuarios con edad (where), agrupa por activo, y filtra grupos con >= 2 registros (having)
+- **Concepto:** Combinación de filtros pre y post agrupación
+
+```bash
+curl http://localhost:3000/practice/group/age-filtered
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('group/age-filtered')
+getAgeGroupsFiltered() {
+  return this.practiceService.getAgeGroupsFiltered();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async getAgeGroupsFiltered() {
+  return this.prisma.user.groupBy({
+    by: ['isActive'],
+    where: {
+      age: { not: null },
+    },
+    _count: true,
+    having: {
+      isActive: {
+        _count: {
+          gt: 2,
+        },
+      },
+    },
+  });
+}
+```
+
+---
+
+### 📂 **6.15 | Dashboard completo con estadísticas**
+
+---
 
 - **Método del controlador:** `getDashboardStats()`
 - **Endpoint:** `GET /practice/stats/dashboard`
@@ -706,7 +3238,68 @@ curl http://localhost:3000/practice/stats/group-stats
 curl http://localhost:3000/practice/stats/dashboard
 ```
 
-### 6.16 Usuarios por categoría de edad
+**Código del Controlador:**
+
+```typescript
+@Get('stats/dashboard')
+getDashboardStats() {
+  return this.practiceService.getDashboardStats();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async getDashboardStats() {
+  const [
+    totalUsers,
+    activeUsers,
+    inactiveUsers,
+    usersWithAge,
+    ageStats,
+    recentUsers,
+  ] = await Promise.all([
+    this.prisma.user.count(),
+    this.prisma.user.count({ where: { isActive: true } }),
+    this.prisma.user.count({ where: { isActive: false } }),
+    this.prisma.user.count({ where: { age: { not: null } } }),
+    this.prisma.user.aggregate({
+      where: { age: { not: null } },
+      _avg: { age: true },
+      _min: { age: true },
+      _max: { age: true },
+    }),
+    this.prisma.user.count({
+      where: {
+        createdAt: {
+          gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), // últimos 7 días
+        },
+      },
+    }),
+  ]);
+
+  return {
+    users: {
+      total: totalUsers,
+      active: activeUsers,
+      inactive: inactiveUsers,
+      withAge: usersWithAge,
+      recentlyCreated: recentUsers,
+    },
+    ageStatistics: {
+      average: ageStats._avg.age,
+      youngest: ageStats._min.age,
+      oldest: ageStats._max.age,
+    },
+  };
+}
+```
+
+---
+
+### 📂 **6.16 | Usuarios por categoría de edad**
+
+---
 
 - **Método del controlador:** `getUsersByAgeCategory()`
 - **Endpoint:** `GET /practice/stats/age-categories`
@@ -716,7 +3309,40 @@ curl http://localhost:3000/practice/stats/dashboard
 curl http://localhost:3000/practice/stats/age-categories
 ```
 
-### 6.17 Rango de fechas de creación
+**Código del Controlador:**
+
+```typescript
+@Get('stats/age-categories')
+getUsersByAgeCategory() {
+  return this.practiceService.getUsersByAgeCategory();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async getUsersByAgeCategory() {
+  const [young, adult, senior, withoutAge] = await Promise.all([
+    this.prisma.user.count({ where: { age: { lt: 25 } } }),
+    this.prisma.user.count({ where: { age: { gte: 25, lt: 40 } } }),
+    this.prisma.user.count({ where: { age: { gte: 40 } } }),
+    this.prisma.user.count({ where: { age: null } }),
+  ]);
+
+  return {
+    young: { range: '<25', count: young },
+    adult: { range: '25-39', count: adult },
+    senior: { range: '40+', count: senior },
+    unknown: { range: 'N/A', count: withoutAge },
+  };
+}
+```
+
+---
+
+### 📂 **6.17 | Rango de fechas de creación**
+
+---
 
 - **Método del controlador:** `getCreationDateRange()`
 - **Endpoint:** `GET /practice/stats/creation-range`
@@ -726,7 +3352,40 @@ curl http://localhost:3000/practice/stats/age-categories
 curl http://localhost:3000/practice/stats/creation-range
 ```
 
-### 6.18 Usuarios creados por periodo
+**Código del Controlador:**
+
+```typescript
+@Get('stats/creation-range')
+getCreationDateRange() {
+  return this.practiceService.getCreationDateRange();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async getCreationDateRange() {
+  const result = await this.prisma.user.aggregate({
+    _min: {
+      createdAt: true,
+    },
+    _max: {
+      createdAt: true,
+    },
+  });
+
+  return {
+    firstUserCreated: result._min.createdAt,
+    lastUserCreated: result._max.createdAt,
+  };
+}
+```
+
+---
+
+### 📂 **6.18 | Usuarios creados por periodo**
+
+---
 
 - **Método del controlador:** `getUsersCreatedByPeriod()`
 - **Endpoint:** `GET /practice/stats/created-by-period`
@@ -734,6 +3393,42 @@ curl http://localhost:3000/practice/stats/creation-range
 
 ```bash
 curl http://localhost:3000/practice/stats/created-by-period
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('stats/created-by-period')
+getUsersCreatedByPeriod() {
+  return this.practiceService.getUsersCreatedByPeriod();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async getUsersCreatedByPeriod() {
+  const now = Date.now();
+  const day = 24 * 60 * 60 * 1000;
+
+  const [last7Days, last30Days, last90Days] = await Promise.all([
+    this.prisma.user.count({
+      where: { createdAt: { gte: new Date(now - 7 * day) } },
+    }),
+    this.prisma.user.count({
+      where: { createdAt: { gte: new Date(now - 30 * day) } },
+    }),
+    this.prisma.user.count({
+      where: { createdAt: { gte: new Date(now - 90 * day) } },
+    }),
+  ]);
+
+  return {
+    last7Days,
+    last30Days,
+    last90Days,
+  };
+}
 ```
 
 ---
@@ -1107,11 +3802,25 @@ Los datos de ejemplo incluyen:
 
 ---
 
-## NIVEL 7 - RELACIONES CON INCLUDE
+## NIVEL 7 - RELACIONES E INTEGRIDAD
 
-El operador `include` trae **todos los campos** de las relaciones especificadas.
+**Sinopsis:** Carga de modelos relacionados y gestión de vínculos entre tablas.
 
-### 7.1 Usuarios con sus perfiles (one-to-one)
+**Objetivos de aprendizaje:**
+
+- Dominar la carga de relaciones (`1:1`, `1:n`, `n:m`) de forma plana y anidada.
+- Utilizar `include` para enriquecer el objeto principal con sus dependencias.
+- Implementar conteos relacionales eficientes.
+
+**Métodos a enfocar:**
+
+- `include`
+
+---
+
+### 📂 **7.1 | Include básico - ONE-TO-ONE**
+
+---
 
 - **Método del controlador:** `findUsersWithProfile()`
 - **Endpoint:** `GET /practice/relations/users-with-profile`
@@ -1121,6 +3830,37 @@ El operador `include` trae **todos los campos** de las relaciones especificadas.
 ```bash
 curl http://localhost:3000/practice/relations/users-with-profile
 ```
+
+**Código del Controlador:**
+
+```typescript
+@Get('relations/users-with-profile')
+findUsersWithProfile() {
+  return this.practiceService.findUsersWithProfile();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithProfile() {
+  return this.prisma.user.findMany({
+    include: {
+      profile: true,
+    },
+  });
+}
+```
+
+**Espejo SQL:**
+
+```sql
+SELECT u.*, p.*
+FROM "User" u
+LEFT JOIN "Profile" p ON u."id" = p."userId";
+```
+
+**Nota Técnica:** Prisma usa un `LEFT JOIN` (o varias queries optimizadas) para asegurar que se traigan los usuarios aunque no tengan perfil.
 
 **Resultado esperado:**
 
@@ -1144,7 +3884,11 @@ curl http://localhost:3000/practice/relations/users-with-profile
 
 ---
 
-### 7.2 Usuarios con sus posts (one-to-many)
+---
+
+### 📂 **7.2 | Usuarios con sus posts (one-to-many)**
+
+---
 
 - **Método del controlador:** `findUsersWithPosts()`
 - **Endpoint:** `GET /practice/relations/users-with-posts`
@@ -1155,9 +3899,48 @@ curl http://localhost:3000/practice/relations/users-with-profile
 curl http://localhost:3000/practice/relations/users-with-posts
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('relations/users-with-posts')
+findUsersWithPosts() {
+  return this.practiceService.findUsersWithPosts();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithPosts() {
+  return this.prisma.user.findMany({
+    include: {
+      posts: true,
+    },
+  });
+}
+```
+
+**Espejo SQL:**
+
+```sql
+SELECT u.*, post.*
+FROM "User" u
+LEFT JOIN "Post" post ON u."id" = post."authorId";
+```
+
 ---
 
-### 7.3 Usuarios con perfil Y posts
+### 💡 Desafíos Extra - Nivel 7
+
+1. **La trampa del include**: ¿Qué pasa si haces `include` de una relación muy grande sin filtros? Investiga el problema de "N+1 queries" y cómo Prisma intenta mitigarlo.
+2. **Anidamiento profundo**: Intenta explicar qué SQL generaría el endpoint `7.5` (Usuario -> Posts -> Comentarios). ¡Tendrías dos JOINs!
+3. **Filtros Relacionales**: En el endpoint `7.6`, ¿el `where` filtra a los usuarios o a los posts que trae el include? Haz la prueba y observa el resultado.
+
+---
+
+### 📂 **7.3 | Usuarios con perfil Y posts**
+
+---
 
 - **Método del controlador:** `findUsersWithProfileAndPosts()`
 - **Endpoint:** `GET /practice/relations/users-complete`
@@ -1168,9 +3951,35 @@ curl http://localhost:3000/practice/relations/users-with-posts
 curl http://localhost:3000/practice/relations/users-complete
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('relations/users-complete')
+findUsersWithProfileAndPosts() {
+  return this.practiceService.findUsersWithProfileAndPosts();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithProfileAndPosts() {
+  return this.prisma.user.findMany({
+    include: {
+      profile: true,
+      posts: true,
+    },
+  });
+}
+```
+
 ---
 
-### 7.4 Posts con comentarios
+---
+
+### 📂 **7.4 | Posts con comentarios**
+
+---
 
 - **Método del controlador:** `findPostsWithComments()`
 - **Endpoint:** `GET /practice/relations/posts-with-comments`
@@ -1181,9 +3990,34 @@ curl http://localhost:3000/practice/relations/users-complete
 curl http://localhost:3000/practice/relations/posts-with-comments
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('relations/posts-with-comments')
+findPostsWithComments() {
+  return this.practiceService.findPostsWithComments();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findPostsWithComments() {
+  return this.prisma.post.findMany({
+    include: {
+      comments: true,
+    },
+  });
+}
+```
+
 ---
 
-### 7.5 Usuario con posts y comentarios (nested)
+---
+
+### 📂 **7.5 | Usuario con posts y comentarios (nested)**
+
+---
 
 - **Método del controlador:** `findUsersWithPostsAndComments()`
 - **Endpoint:** `GET /practice/relations/users-nested`
@@ -1194,9 +4028,38 @@ curl http://localhost:3000/practice/relations/posts-with-comments
 curl http://localhost:3000/practice/relations/users-nested
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('relations/users-nested')
+findUsersWithPostsAndComments() {
+  return this.practiceService.findUsersWithPostsAndComments();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithPostsAndComments() {
+  return this.prisma.user.findMany({
+    include: {
+      posts: {
+        include: {
+          comments: true,
+        },
+      },
+    },
+  });
+}
+```
+
 ---
 
-### 7.6 Usuarios con solo posts publicados
+---
+
+### 📂 **7.6 | Usuarios con solo posts publicados**
+
+---
 
 - **Método del controlador:** `findUsersWithPublishedPosts()`
 - **Endpoint:** `GET /practice/relations/users-published-posts`
@@ -1207,9 +4070,38 @@ curl http://localhost:3000/practice/relations/users-nested
 curl http://localhost:3000/practice/relations/users-published-posts
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('relations/users-published-posts')
+findUsersWithPublishedPosts() {
+  return this.practiceService.findUsersWithPublishedPosts();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithPublishedPosts() {
+  return this.prisma.user.findMany({
+    include: {
+      posts: {
+        where: {
+          published: true,
+        },
+      },
+    },
+  });
+}
+```
+
 ---
 
-### 7.7 Usuarios con posts ordenados por views
+---
+
+### 📂 **7.7 | Usuarios con posts ordenados por views**
+
+---
 
 - **Método del controlador:** `findUsersWithPostsOrderedByViews()`
 - **Endpoint:** `GET /practice/relations/users-posts-by-views`
@@ -1220,9 +4112,38 @@ curl http://localhost:3000/practice/relations/users-published-posts
 curl http://localhost:3000/practice/relations/users-posts-by-views
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('relations/users-posts-by-views')
+findUsersWithPostsOrderedByViews() {
+  return this.practiceService.findUsersWithPostsOrderedByViews();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithPostsOrderedByViews() {
+  return this.prisma.user.findMany({
+    include: {
+      posts: {
+        orderBy: {
+          viewCount: 'desc',
+        },
+      },
+    },
+  });
+}
+```
+
 ---
 
-### 7.8 Usuarios con últimos 3 posts
+---
+
+### 📂 **7.8 | Usuarios con últimos 3 posts**
+
+---
 
 - **Método del controlador:** `findUsersWithLast3Posts()`
 - **Endpoint:** `GET /practice/relations/users-last-3-posts`
@@ -1233,9 +4154,39 @@ curl http://localhost:3000/practice/relations/users-posts-by-views
 curl http://localhost:3000/practice/relations/users-last-3-posts
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('relations/users-last-3-posts')
+findUsersWithLast3Posts() {
+  return this.practiceService.findUsersWithLast3Posts();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithLast3Posts() {
+  return this.prisma.user.findMany({
+    include: {
+      posts: {
+        take: 3,
+        orderBy: {
+          createdAt: 'desc',
+        },
+      },
+    },
+  });
+}
+```
+
 ---
 
-### 7.9 Usuarios con posts filtrados y paginados
+---
+
+### 📂 **7.9 | Usuarios con posts filtrados y paginados**
+
+---
 
 - **Método del controlador:** `findUsersWithFilteredPosts()`
 - **Endpoint:** `GET /practice/relations/users-filtered-posts`
@@ -1246,9 +4197,46 @@ curl http://localhost:3000/practice/relations/users-last-3-posts
 curl http://localhost:3000/practice/relations/users-filtered-posts
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('relations/users-filtered-posts')
+findUsersWithFilteredPosts() {
+  return this.practiceService.findUsersWithFilteredPosts();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithFilteredPosts() {
+  return this.prisma.user.findMany({
+    where: {
+      isActive: true,
+    },
+    include: {
+      posts: {
+        where: {
+          published: true,
+          viewCount: { gte: 100 },
+        },
+        orderBy: {
+          viewCount: 'desc',
+        },
+        take: 5,
+      },
+    },
+  });
+}
+```
+
 ---
 
-### 7.10 Usuario específico con todas sus relaciones
+---
+
+### 📂 **7.10 | Usuario específico con todas sus relaciones**
+
+---
 
 - **Método del controlador:** `findUserWithRelations()`
 - **Endpoint:** `GET /practice/relations/user/:id/complete`
@@ -1259,9 +4247,40 @@ curl http://localhost:3000/practice/relations/users-filtered-posts
 curl http://localhost:3000/practice/relations/user/1/complete
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('relations/user/:id/complete')
+findUserWithRelations(@Param('id', ParseIntPipe) userId: number) {
+  return this.practiceService.findUserWithRelations(userId);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUserWithRelations(userId: number) {
+  return this.prisma.user.findUnique({
+    where: { id: userId },
+    include: {
+      profile: true,
+      posts: {
+        include: {
+          comments: true,
+        },
+      },
+    },
+  });
+}
+```
+
 ---
 
-### 7.11 Posts con categorías (many-to-many)
+---
+
+### 📂 **7.11 | Posts con categorías (many-to-many)**
+
+---
 
 - **Método del controlador:** `findPostsWithCategories()`
 - **Endpoint:** `GET /practice/relations/posts-with-categories`
@@ -1272,9 +4291,47 @@ curl http://localhost:3000/practice/relations/user/1/complete
 curl http://localhost:3000/practice/relations/posts-with-categories
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('relations/posts-with-categories')
+findPostsWithCategories() {
+  return this.practiceService.findPostsWithCategories();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findPostsWithCategories() {
+  return this.prisma.post.findMany({
+    include: {
+      postCategories: {
+        include: {
+          category: true,
+        },
+      },
+    },
+  });
+}
+```
+
+**Espejo SQL:**
+
+```sql
+SELECT p.*, c.*
+FROM "Post" p
+LEFT JOIN "PostCategory" pc ON p."id" = pc."postId"
+LEFT JOIN "Category" c ON pc."categoryId" = c."id";
+```
+
 ---
 
-### 7.12 Usuarios con sus categorías de interés
+---
+
+### 📂 **7.12 | Usuarios con sus categorías de interés**
+
+---
 
 - **Método del controlador:** `findUsersWithCategories()`
 - **Endpoint:** `GET /practice/relations/users-with-categories`
@@ -1285,9 +4342,38 @@ curl http://localhost:3000/practice/relations/posts-with-categories
 curl http://localhost:3000/practice/relations/users-with-categories
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('relations/users-with-categories')
+findUsersWithCategories() {
+  return this.practiceService.findUsersWithCategories();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithCategories() {
+  return this.prisma.user.findMany({
+    include: {
+      categories: {
+        include: {
+          category: true,
+        },
+      },
+    },
+  });
+}
+```
+
 ---
 
-### 7.13 Posts con autor y comentarios (bidireccional)
+---
+
+### 📂 **7.13 | Posts con autor y comentarios (bidireccional)**
+
+---
 
 - **Método del controlador:** `findPostsWithAuthorAndComments()`
 - **Endpoint:** `GET /practice/relations/posts-complete`
@@ -1298,22 +4384,81 @@ curl http://localhost:3000/practice/relations/users-with-categories
 curl http://localhost:3000/practice/relations/posts-complete
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('relations/posts-complete')
+findPostsWithAuthorAndComments() {
+  return this.practiceService.findPostsWithAuthorAndComments();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findPostsWithAuthorAndComments() {
+  return this.prisma.post.findMany({
+    include: {
+      author: true,
+      comments: true,
+    },
+  });
+}
+```
+
 ---
 
-### 7.14 Include profundo (3+ niveles)
+### 📂 **7.14 | Include profundo (3+ niveles)**
+
+---
 
 - **Método del controlador:** `findUsersDeepInclude()`
 - **Endpoint:** `GET /practice/relations/users-deep`
-- **Descripción:** Usuario → Profile, Posts → Comentarios, Posts → Categorías
+- **Descripción:** Demuestra la navegación profunda por el grafo de relaciones: Usuario → Profile, Posts → Comentarios, Posts → Categorías.
 - **Concepto:** Include con múltiples niveles y ramas
 
 ```bash
 curl http://localhost:3000/practice/relations/users-deep
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('relations/users-deep')
+findUsersDeepInclude() {
+  return this.practiceService.findUsersDeepInclude();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersDeepInclude() {
+  return this.prisma.user.findMany({
+    include: {
+      profile: true,
+      posts: {
+        include: {
+          comments: true,
+          postCategories: {
+            include: {
+              category: true,
+            },
+          },
+        },
+      },
+    },
+  });
+}
+```
+
 ---
 
-### 7.15 Usuarios con conteo de posts
+---
+
+### 📂 **7.15 | Usuarios con conteo de posts**
+
+---
 
 - **Método del controlador:** `findUsersWithPostCount()`
 - **Endpoint:** `GET /practice/relations/users-post-count`
@@ -1322,6 +4467,31 @@ curl http://localhost:3000/practice/relations/users-deep
 
 ```bash
 curl http://localhost:3000/practice/relations/users-post-count
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('relations/users-post-count')
+findUsersWithPostCount() {
+  return this.practiceService.findUsersWithPostCount();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithPostCount() {
+  return this.prisma.user.findMany({
+    include: {
+      _count: {
+        select: {
+          posts: true,
+        },
+      },
+    },
+  });
+}
 ```
 
 **Resultado esperado:**
@@ -1341,11 +4511,25 @@ curl http://localhost:3000/practice/relations/users-post-count
 
 ---
 
-## NIVEL 8 - RELACIONES CON SELECT
+## NIVEL 8 - SELECCIÓN Y PROYECCIÓN
 
-El operador `select` permite elegir **campos específicos** tanto del modelo principal como de las relaciones.
+**Sinopsis:** Optimización de la transferencia de datos mediante la selección de campos.
 
-### 8.1 Usuarios con campos específicos y perfil
+**Objetivos de aprendizaje:**
+
+- Diferenciar entre `include` (añadir) y `select` (reemplazar).
+- Proyectar datos específicos de modelos principales y relacionados.
+- Mejorar el rendimiento reduciendo el tamaño del payload.
+
+**Métodos a enfocar:**
+
+- `select`
+
+---
+
+### 📂 **8.1 | Select básico con relación**
+
+---
 
 - **Método del controlador:** `findUsersSelectWithProfile()`
 - **Endpoint:** `GET /practice/select/users-with-profile`
@@ -1356,9 +4540,47 @@ El operador `select` permite elegir **campos específicos** tanto del modelo pri
 curl http://localhost:3000/practice/select/users-with-profile
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('select/users-with-profile')
+findUsersSelectWithProfile() {
+  return this.practiceService.findUsersSelectWithProfile();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersSelectWithProfile() {
+  return this.prisma.user.findMany({
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      profile: true,
+    },
+  });
+}
+```
+
+**Espejo SQL:**
+
+```sql
+SELECT u."id", u."name", u."email", p."bio", p."avatar"
+FROM "User" u
+LEFT JOIN "Profile" p ON u."id" = p."userId";
+```
+
+**Diferencia Clave:** A diferencia de `include` (que hace `u.*`), `select` solo pide los campos listados, reduciendo el tráfico de datos.
+
 ---
 
-### 8.2 Usuarios con campos específicos del perfil
+---
+
+### 📂 **8.2 | Usuarios con campos específicos del perfil**
+
+---
 
 - **Método del controlador:** `findUsersWithProfileFields()`
 - **Endpoint:** `GET /practice/select/users-profile-fields`
@@ -1369,9 +4591,42 @@ curl http://localhost:3000/practice/select/users-with-profile
 curl http://localhost:3000/practice/select/users-profile-fields
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('select/users-profile-fields')
+findUsersWithProfileFields() {
+  return this.practiceService.findUsersWithProfileFields();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithProfileFields() {
+  return this.prisma.user.findMany({
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      profile: {
+        select: {
+          bio: true,
+          avatar: true,
+        },
+      },
+    },
+  });
+}
+```
+
 ---
 
-### 8.3 Usuarios con títulos de posts
+---
+
+### 📂 **8.3 | Usuarios con títulos de posts**
+
+---
 
 - **Método del controlador:** `findUsersWithPostTitles()`
 - **Endpoint:** `GET /practice/select/users-post-titles`
@@ -1382,9 +4637,57 @@ curl http://localhost:3000/practice/select/users-profile-fields
 curl http://localhost:3000/practice/select/users-post-titles
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('select/users-post-titles')
+findUsersWithPostTitles() {
+  return this.practiceService.findUsersWithPostTitles();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithPostTitles() {
+  return this.prisma.user.findMany({
+    select: {
+      id: true,
+      name: true,
+      posts: {
+        select: {
+          id: true,
+          title: true,
+          createdAt: true,
+          viewCount: true,
+        },
+      },
+    },
+  });
+}
+```
+
+**Espejo SQL:**
+
+```sql
+SELECT u."name", p."title"
+FROM "User" u
+LEFT JOIN "Post" p ON u."id" = p."authorId";
+```
+
 ---
 
-### 8.4 Select anidado (posts y comentarios)
+### 💡 Desafíos Extra - Nivel 8
+
+1. **Include vs Select**: Si haces un `select` que incluye una relación (como en `8.1`), ¿puedes usar también `include` en la misma query? Intenta probarlo en el código.
+2. **Payload Size**: Compara el tamaño en bytes de la respuesta de `7.3` (con `include`) vs `8.3` (con `select`). ¿Ves la diferencia de peso?
+3. **Renombrado**: Investiga si Prisma permite cambiar el nombre del campo en el JSON resultante (como un `AS` en SQL) usando solo `select`. (Pista: Prisma no lo permite directamente, se hace en el service).
+
+---
+
+### 📂 **8.4 | Select anidado (posts y comentarios)**
+
+---
 
 - **Método del controlador:** `findUsersSelectNested()`
 - **Endpoint:** `GET /practice/select/users-nested`
@@ -1395,9 +4698,48 @@ curl http://localhost:3000/practice/select/users-post-titles
 curl http://localhost:3000/practice/select/users-nested
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('select/users-nested')
+findUsersSelectNested() {
+  return this.practiceService.findUsersSelectNested();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersSelectNested() {
+  return this.prisma.user.findMany({
+    select: {
+      id: true,
+      name: true,
+      posts: {
+        select: {
+          id: true,
+          title: true,
+          comments: {
+            select: {
+              content: true,
+              authorName: true,
+              createdAt: true,
+            },
+          },
+        },
+      },
+    },
+  });
+}
+```
+
 ---
 
-### 8.5 Usuarios con posts publicados (select)
+---
+
+### 📂 **8.5 | Usuarios con posts publicados (select)**
+
+---
 
 - **Método del controlador:** `findUsersWithPublishedPostsSelect()`
 - **Endpoint:** `GET /practice/select/users-published-posts`
@@ -1408,9 +4750,46 @@ curl http://localhost:3000/practice/select/users-nested
 curl http://localhost:3000/practice/select/users-published-posts
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('select/users-published-posts')
+findUsersWithPublishedPostsSelect() {
+  return this.practiceService.findUsersWithPublishedPostsSelect();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithPublishedPostsSelect() {
+  return this.prisma.user.findMany({
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      posts: {
+        where: {
+          published: true,
+        },
+        select: {
+          title: true,
+          viewCount: true,
+          createdAt: true,
+        },
+      },
+    },
+  });
+}
+```
+
 ---
 
-### 8.6 Usuarios con posts y conteo
+---
+
+### 📂 **8.6 | Usuarios con posts y conteo**
+
+---
 
 - **Método del controlador:** `findUsersWithPostsAndCount()`
 - **Endpoint:** `GET /practice/select/users-posts-count`
@@ -1421,9 +4800,51 @@ curl http://localhost:3000/practice/select/users-published-posts
 curl http://localhost:3000/practice/select/users-posts-count
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('select/users-posts-count')
+findUsersWithPostsAndCount() {
+  return this.practiceService.findUsersWithPostsAndCount();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithPostsAndCount() {
+  return this.prisma.user.findMany({
+    select: {
+      id: true,
+      name: true,
+      _count: {
+        select: {
+          posts: true,
+        },
+      },
+      posts: {
+        select: {
+          id: true,
+          title: true,
+          published: true,
+        },
+        take: 5,
+        orderBy: {
+          createdAt: 'desc',
+        },
+      },
+    },
+  });
+}
+```
+
 ---
 
-### 8.7 Posts con nombres de categorías
+---
+
+### 📂 **8.7 | Posts con nombres de categorías**
+
+---
 
 - **Método del controlador:** `findPostsWithCategoryNames()`
 - **Endpoint:** `GET /practice/select/posts-category-names`
@@ -1434,9 +4855,44 @@ curl http://localhost:3000/practice/select/users-posts-count
 curl http://localhost:3000/practice/select/posts-category-names
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('select/posts-category-names')
+findPostsWithCategoryNames() {
+  return this.practiceService.findPostsWithCategoryNames();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findPostsWithCategoryNames() {
+  return this.prisma.post.findMany({
+    select: {
+      id: true,
+      title: true,
+      postCategories: {
+        select: {
+          category: {
+            select: {
+              name: true,
+            },
+          },
+        },
+      },
+    },
+  });
+}
+```
+
 ---
 
-### 8.8 Vista de lista optimizada de posts
+---
+
+### 📂 **8.8 | Vista de lista optimizada de posts**
+
+---
 
 - **Método del controlador:** `findPostsListView()`
 - **Endpoint:** `GET /practice/select/posts-list`
@@ -1447,9 +4903,53 @@ curl http://localhost:3000/practice/select/posts-category-names
 curl http://localhost:3000/practice/select/posts-list
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('select/posts-list')
+findPostsListView() {
+  return this.practiceService.findPostsListView();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findPostsListView() {
+  return this.prisma.post.findMany({
+    where: {
+      published: true,
+    },
+    select: {
+      id: true,
+      title: true,
+      viewCount: true,
+      createdAt: true,
+      author: {
+        select: {
+          name: true,
+        },
+      },
+      _count: {
+        select: {
+          comments: true,
+        },
+      },
+    },
+    orderBy: {
+      createdAt: 'desc',
+    },
+  });
+}
+```
+
 ---
 
-### 8.9 Detalle completo de post
+---
+
+### 📂 **8.9 | Detalle completo de post**
+
+---
 
 - **Método del controlador:** `findPostDetail()`
 - **Endpoint:** `GET /practice/select/post/:id/detail`
@@ -1460,9 +4960,75 @@ curl http://localhost:3000/practice/select/posts-list
 curl http://localhost:3000/practice/select/post/1/detail
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('select/post/:id/detail')
+findPostDetail(@Param('id', ParseIntPipe) postId: number) {
+  return this.practiceService.findPostDetail(postId);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findPostDetail(postId: number) {
+  return this.prisma.post.findUnique({
+    where: { id: postId },
+    select: {
+      id: true,
+      title: true,
+      content: true,
+      viewCount: true,
+      published: true,
+      createdAt: true,
+      updatedAt: true,
+      author: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          profile: {
+            select: {
+              avatar: true,
+              bio: true,
+            },
+          },
+        },
+      },
+      comments: {
+        select: {
+          id: true,
+          content: true,
+          authorName: true,
+          createdAt: true,
+        },
+        orderBy: {
+          createdAt: 'desc',
+        },
+      },
+      postCategories: {
+        select: {
+          category: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+        },
+      },
+    },
+  });
+}
+```
+
 ---
 
-### 8.12 Usuario con estadísticas de posts
+---
+
+### 📂 **8.12 | Usuario con estadísticas de posts**
+
+---
 
 - **Método del controlador:** `findUserWithStats()`
 - **Endpoint:** `GET /practice/select/user/:id/stats`
@@ -1473,18 +5039,84 @@ curl http://localhost:3000/practice/select/post/1/detail
 curl http://localhost:3000/practice/select/user/1/stats
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Get('select/user/:id/stats')
+findUserWithStats(@Param('id', ParseIntPipe) userId: number) {
+  return this.practiceService.findUserWithStats(userId);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async findUserWithStats(userId: number) {
+  const user = await this.prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      _count: {
+        select: {
+          posts: true,
+        },
+      },
+    },
+  });
+
+  if (!user) {
+    throw new NotFoundException(`User with ID ${userId} not found`);
+  }
+
+  const postStats = await this.prisma.post.aggregate({
+    where: {
+      authorId: userId,
+      published: true,
+    },
+    _sum: { viewCount: true },
+    _avg: { viewCount: true },
+  });
+
+  return {
+    ...user,
+    stats: {
+      totalPosts: user._count.posts,
+      totalViews: postStats._sum.viewCount || 0,
+      avgViews: postStats._avg.viewCount || 0,
+    },
+  };
+}
+```
+
 ---
 
-## NIVEL 9 - CREAR CON RELACIONES
+## NIVEL 9 - ESCRITURAS RELACIONADAS
 
-Métodos para crear registros con sus relaciones en una sola operación.
+**Sinopsis:** Creación y vinculación de múltiples registros en una sola transacción.
 
-### 9.1 Crear usuario con perfil
+**Objetivos de aprendizaje:**
+
+- Realizar inserciones anidadas (`nested create`) para modelos vinculados.
+- Vincular registros existentes utilizando `connect`.
+- Entender la atomicidad de las operaciones de escritura en Prisma.
+
+**Métodos a enfocar:**
+
+- `create`
+- `connect`
+- `connectOrCreate`
+
+---
+
+### 📂 **9.1 | Crear usuario con perfil (nested create)**
+
+---
 
 - **Método del controlador:** `createUserWithProfile()`
 - **Endpoint:** `POST /practice/create/user-with-profile`
-- **Descripción:** Crea usuario y perfil simultáneamente (nested create)
-- **Concepto:** Transacción implícita one-to-one
+- **Descripción:** Realiza una inserción atómica de un usuario y su perfil asociado. Si falla una parte, no se crea nada (transaccionalidad integrada).
 - **Body:**
 
 ```json
@@ -1502,9 +5134,67 @@ curl -X POST http://localhost:3000/practice/create/user-with-profile \
   -d '{"email":"nuevo@email.com","name":"Nuevo Usuario","bio":"Mi biografía"}'
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Post('create/user-with-profile')
+createUserWithProfile(
+  @Body() data: { email: string; name: string; bio: string; avatar?: string },
+) {
+  return this.practiceService.createUserWithProfile(data);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+createUserWithProfile(data: {
+  email: string;
+  name: string;
+  bio: string;
+  avatar?: string;
+}) {
+  return this.prisma.user.create({
+    data: {
+      email: data.email,
+      name: data.name,
+      profile: {
+        create: {
+          bio: data.bio,
+          avatar: data.avatar,
+        },
+      },
+    },
+    include: {
+      profile: true,
+    },
+  });
+}
+```
+
+**Espejo SQL (Transaccional):**
+
+```sql
+BEGIN TRANSACTION;
+INSERT INTO "User" ("email", "name") VALUES ('nuevo@email.com', 'Nuevo Usuario');
+-- Obtener ID generado (ej: 28)
+INSERT INTO "Profile" ("bio", "userId") VALUES ('Mi biografía', 28);
+COMMIT;
+```
+
 ---
 
-### 9.2 Crear post para usuario existente
+### 💡 Desafíos Extra - Nivel 9
+
+1. **Fallo en Cascada**: ¿Qué pasa si el `email` del usuario ya existe pero el perfil es válido? ¿Se crea el perfil? Investiga la atomicidad de Prisma.
+2. **Varios a la vez**: Intenta crear un comando `curl` para el endpoint `9.3` que cree un usuario con 3 posts diferentes en una sola llamada.
+3. **ConnectOrCreate**: Investiga cuándo es útil usar `connectOrCreate` vs un simple `connect`. (Pista: Es ideal para categorías o tags).
+
+---
+
+### 📂 **9.2 | Crear post para usuario existente**
+
+---
 
 - **Método del controlador:** `createPostForUser()`
 - **Endpoint:** `POST /practice/create/post/:userId`
@@ -1526,9 +5216,62 @@ curl -X POST http://localhost:3000/practice/create/post/1 \
   -d '{"title":"Mi nuevo post","content":"Contenido","published":true}'
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Post('create/post/:userId')
+createPostForUser(
+  @Param('userId', ParseIntPipe) userId: number,
+  @Body()
+  data: {
+    title: string;
+    content: string;
+    published?: boolean;
+  },
+) {
+  return this.practiceService.createPostForUser(userId, data);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+createPostForUser(
+  userId: number,
+  data: {
+    title: string;
+    content: string;
+    published?: boolean;
+  },
+) {
+  return this.prisma.post.create({
+    data: {
+      title: data.title,
+      content: data.content,
+      published: data.published || false,
+      author: {
+        connect: { id: userId },
+      },
+    },
+    include: {
+      author: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+    },
+  });
+}
+```
+
 ---
 
-### 9.3 Crear usuario con posts
+---
+
+### 📂 **9.3 | Crear usuario con posts**
+
+---
 
 - **Método del controlador:** `createUserWithPosts()`
 - **Endpoint:** `POST /practice/create/user-with-posts`
@@ -1553,9 +5296,52 @@ curl -X POST http://localhost:3000/practice/create/user-with-posts \
   -d '{"email":"autor@email.com","name":"Nuevo Autor","posts":[{"title":"Post 1","content":"Contenido 1"}]}'
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Post('create/user-with-posts')
+createUserWithPosts(
+  @Body()
+  data: {
+    email: string;
+    name: string;
+    posts: Array<{ title: string; content: string }>;
+  },
+) {
+  return this.practiceService.createUserWithPosts(data);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+createUserWithPosts(data: {
+  email: string;
+  name: string;
+  posts: Array<{ title: string; content: string }>;
+}) {
+  return this.prisma.user.create({
+    data: {
+      email: data.email,
+      name: data.name,
+      posts: {
+        create: data.posts,
+      },
+    },
+    include: {
+      posts: true,
+    },
+  });
+}
+```
+
 ---
 
-### 9.4 Crear post con comentarios
+---
+
+### 📂 **9.4 | Crear post con comentarios**
+
+---
 
 - **Método del controlador:** `createPostWithComments()`
 - **Endpoint:** `POST /practice/create/post-with-comments/:userId`
@@ -1580,9 +5366,57 @@ curl -X POST http://localhost:3000/practice/create/post-with-comments/1 \
   -d '{"title":"Post con comentarios","content":"Contenido","comments":[{"content":"Excelente!","authorName":"Pedro"}]}'
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Post('create/post-with-comments/:userId')
+createPostWithComments(
+  @Param('userId', ParseIntPipe) userId: number,
+  @Body()
+  data: {
+    title: string;
+    content: string;
+    comments: Array<{ content: string; authorName: string }>;
+  },
+) {
+  return this.practiceService.createPostWithComments(userId, data);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+createPostWithComments(
+  userId: number,
+  data: {
+    title: string;
+    content: string;
+    comments: Array<{ content: string; authorName: string }>;
+  },
+) {
+  return this.prisma.post.create({
+    data: {
+      title: data.title,
+      content: data.content,
+      authorId: userId,
+      comments: {
+        create: data.comments,
+      },
+    },
+    include: {
+      comments: true,
+    },
+  });
+}
+```
+
 ---
 
-### 9.5 Crear post con categorías (many-to-many)
+---
+
+### 📂 **9.5 | Crear post con categorías (many-to-many)**
+
+---
 
 - **Método del controlador:** `createPostWithCategories()`
 - **Endpoint:** `POST /practice/create/post-with-categories/:userId`
@@ -1604,13 +5438,69 @@ curl -X POST http://localhost:3000/practice/create/post-with-categories/1 \
   -d '{"title":"Post categorizado","content":"Contenido","categoryIds":[1,2]}'
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Post('create/post-with-categories/:userId')
+createPostWithCategories(
+  @Param('userId', ParseIntPipe) userId: number,
+  @Body()
+  data: {
+    title: string;
+    content: string;
+    categoryIds: number[];
+  },
+) {
+  return this.practiceService.createPostWithCategories(userId, data);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+createPostWithCategories(
+  userId: number,
+  data: {
+    title: string;
+    content: string;
+    categoryIds: number[];
+  },
+) {
+  return this.prisma.post.create({
+    data: {
+      title: data.title,
+      content: data.content,
+      authorId: userId,
+      postCategories: {
+        create: data.categoryIds.map((categoryId) => ({
+          category: {
+            connect: { id: categoryId },
+          },
+        })),
+      },
+    },
+    include: {
+      postCategories: {
+        include: {
+          category: true,
+        },
+      },
+    },
+  });
+}
+```
+
 ---
 
 ## NIVEL 10 - ACTUALIZAR CON RELACIONES
 
 Métodos para modificar relaciones existentes.
 
-### 10.1 Agregar perfil a usuario
+---
+
+### 📂 **10.1 | Agregar perfil a usuario**
+
+---
 
 - **Método del controlador:** `addProfileToUser()`
 - **Endpoint:** `PATCH /practice/update/user/:id/add-profile`
@@ -1631,9 +5521,49 @@ curl -X PATCH http://localhost:3000/practice/update/user/6/add-profile \
   -d '{"bio":"Nueva biografía"}'
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Patch('update/user/:id/add-profile')
+addProfileToUser(
+  @Param('id', ParseIntPipe) userId: number,
+  @Body() data: { bio: string; avatar?: string },
+) {
+  return this.practiceService.addProfileToUser(userId, data);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+addProfileToUser(
+  userId: number,
+  data: {
+    bio: string;
+    avatar?: string;
+  },
+) {
+  return this.prisma.user.update({
+    where: { id: userId },
+    data: {
+      profile: {
+        create: data,
+      },
+    },
+    include: {
+      profile: true,
+    },
+  });
+}
+```
+
 ---
 
-### 10.2 Actualizar perfil existente
+---
+
+### 📂 **10.2 | Actualizar perfil existente**
+
+---
 
 - **Método del controlador:** `updateUserProfile()`
 - **Endpoint:** `PATCH /practice/update/user/:id/profile`
@@ -1654,14 +5584,54 @@ curl -X PATCH http://localhost:3000/practice/update/user/1/profile \
   -d '{"bio":"Biografía actualizada"}'
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Patch('update/user/:id/profile')
+updateUserProfile(
+  @Param('id', ParseIntPipe) userId: number,
+  @Body() data: { bio?: string; avatar?: string },
+) {
+  return this.practiceService.updateUserProfile(userId, data);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+updateUserProfile(
+  userId: number,
+  data: {
+    bio?: string;
+    avatar?: string;
+  },
+) {
+  return this.prisma.user.update({
+    where: { id: userId },
+    data: {
+      profile: {
+        update: data,
+      },
+    },
+    include: {
+      profile: true,
+    },
+  });
+}
+```
+
 ---
 
-### 10.3 Upsert perfil (crear o actualizar)
+---
+
+### 📂 **10.3 | Upsert perfil (crear o actualizar)**
+
+---
 
 - **Método del controlador:** `upsertUserProfile()`
 - **Endpoint:** `PUT /practice/update/user/:id/profile`
-- **Descripción:** Crea si no existe, actualiza si existe
-- **Concepto:** Upsert en relaciones
+- **Descripción:** Intenta actualizar el perfil si existe, de lo contrario lo crea; garantizando que la relación esté siempre presente (idempotencia).
+- **Concepto:** `upsert` en el contexto de relaciones.
 - **Body:**
 
 ```json
@@ -1677,9 +5647,52 @@ curl -X PUT http://localhost:3000/practice/update/user/7/profile \
   -d '{"bio":"Biografía upsert"}'
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Put('update/user/:id/profile')
+upsertUserProfile(
+  @Param('id', ParseIntPipe) userId: number,
+  @Body() data: { bio: string; avatar?: string },
+) {
+  return this.practiceService.upsertUserProfile(userId, data);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+upsertUserProfile(
+  userId: number,
+  data: {
+    bio: string;
+    avatar?: string;
+  },
+) {
+  return this.prisma.user.update({
+    where: { id: userId },
+    data: {
+      profile: {
+        upsert: {
+          create: data,
+          update: data,
+        },
+      },
+    },
+    include: {
+      profile: true,
+    },
+  });
+}
+```
+
 ---
 
-### 10.4 Agregar comentario a post
+---
+
+### 📂 **10.4 | Agregar comentario a post**
+
+---
 
 - **Método del controlador:** `addCommentToPost()`
 - **Endpoint:** `POST /practice/update/post/:id/comment`
@@ -1700,14 +5713,58 @@ curl -X POST http://localhost:3000/practice/update/post/1/comment \
   -d '{"content":"Gran post!","authorName":"Ana"}'
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Post('update/post/:id/comment')
+addCommentToPost(
+  @Param('id', ParseIntPipe) postId: number,
+  @Body() data: { content: string; authorName: string },
+) {
+  return this.practiceService.addCommentToPost(postId, data);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+addCommentToPost(
+  postId: number,
+  data: {
+    content: string;
+    authorName: string;
+  },
+) {
+  return this.prisma.post.update({
+    where: { id: postId },
+    data: {
+      comments: {
+        create: data,
+      },
+    },
+    include: {
+      comments: {
+        orderBy: {
+          createdAt: 'desc',
+        },
+      },
+    },
+  });
+}
+```
+
 ---
 
-### 10.5 Agregar categorías a post
+---
+
+### 📂 **10.5 | Agregar categorías a post**
+
+---
 
 - **Método del controlador:** `addCategoriesToPost()`
 - **Endpoint:** `POST /practice/update/post/:id/categories`
-- **Descripción:** Asocia categorías adicionales (similar a attach en Laravel)
-- **Concepto:** Add en many-to-many
+- **Descripción:** Asocia categorías adicionales a un post existente. Similar a `attach` en Laravel.
+- **Concepto:** Inserción en tabla intermedia (many-to-many).
 - **Body:**
 
 ```json
@@ -1722,22 +5779,91 @@ curl -X POST http://localhost:3000/practice/update/post/1/categories \
   -d '{"categoryIds":[3,5]}'
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Post('update/post/:id/categories')
+addCategoriesToPost(
+  @Param('id', ParseIntPipe) postId: number,
+  @Body() data: { categoryIds: number[] },
+) {
+  return this.practiceService.addCategoriesToPost(postId, data.categoryIds);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+addCategoriesToPost(postId: number, categoryIds: number[]) {
+  return this.prisma.post.update({
+    where: { id: postId },
+    data: {
+      postCategories: {
+        create: categoryIds.map((categoryId) => ({
+          categoryId: categoryId,
+        })),
+      },
+    },
+    include: {
+      postCategories: {
+        include: {
+          category: true,
+        },
+      },
+    },
+  });
+}
+```
+
 ---
 
-### 10.6 Eliminar categoría de post
+---
+
+### 📂 **10.6 | Eliminar categoría de post**
+
+---
 
 - **Método del controlador:** `removeCategoryFromPost()`
 - **Endpoint:** `DELETE /practice/update/post/:postId/category/:categoryId`
-- **Descripción:** Desasocia una categoría específica (similar a detach en Laravel)
-- **Concepto:** Remove en many-to-many
+- **Descripción:** Desasocia una categoría específica de un post. Similar a `detach` en Laravel.
+- **Concepto:** Eliminación en tabla intermedia.
 
 ```bash
 curl -X DELETE http://localhost:3000/practice/update/post/1/category/2
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Delete('update/post/:postId/category/:categoryId')
+removeCategoryFromPost(
+  @Param('postId', ParseIntPipe) postId: number,
+  @Param('categoryId', ParseIntPipe) categoryId: number,
+) {
+  return this.practiceService.removeCategoryFromPost(postId, categoryId);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+removeCategoryFromPost(postId: number, categoryId: number) {
+  return this.prisma.postCategory.deleteMany({
+    where: {
+      postId: postId,
+      categoryId: categoryId,
+    },
+  });
+}
+```
+
 ---
 
-### 10.7 Reemplazar categorías de post
+---
+
+### 📂 **10.7 | Reemplazar categorías de post**
+
+---
 
 - **Método del controlador:** `replacePostCategories()`
 - **Endpoint:** `PUT /practice/update/post/:id/categories`
@@ -1757,9 +5883,55 @@ curl -X PUT http://localhost:3000/practice/update/post/1/categories \
   -d '{"categoryIds":[1,4]}'
 ```
 
+**Código del Controlador:**
+
+```typescript
+@Put('update/post/:id/categories')
+replacePostCategories(
+  @Param('id', ParseIntPipe) postId: number,
+  @Body() data: { categoryIds: number[] },
+) {
+  return this.practiceService.replacePostCategories(postId, data.categoryIds);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async replacePostCategories(postId: number, categoryIds: number[]) {
+  return this.prisma.$transaction(async (tx) => {
+    await tx.postCategory.deleteMany({
+      where: { postId },
+    });
+
+    await tx.postCategory.createMany({
+      data: categoryIds.map((categoryId) => ({
+        postId,
+        categoryId,
+      })),
+    });
+
+    return tx.post.findUnique({
+      where: { id: postId },
+      include: {
+        postCategories: {
+          include: {
+            category: true,
+          },
+        },
+      },
+    });
+  });
+}
+```
+
 ---
 
-### 10.11 Incrementar views de post
+---
+
+### 📂 **10.11 | Incrementar views de post**
+
+---
 
 - **Método del controlador:** `incrementPostViews()`
 - **Endpoint:** `POST /practice/update/post/:id/increment-views`
@@ -1768,6 +5940,30 @@ curl -X PUT http://localhost:3000/practice/update/post/1/categories \
 
 ```bash
 curl -X POST http://localhost:3000/practice/update/post/1/increment-views
+```
+
+**Código del Controlador:**
+
+```typescript
+@Post('update/post/:id/increment-views')
+incrementPostViews(@Param('id', ParseIntPipe) postId: number) {
+  return this.practiceService.incrementPostViews(postId);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+incrementPostViews(postId: number) {
+  return this.prisma.post.update({
+    where: { id: postId },
+    data: {
+      viewCount: {
+        increment: 1,
+      },
+    },
+  });
+}
 ```
 
 ---
@@ -2213,3 +6409,2263 @@ export class PostCategoryService {
 ---
 
 **Próximo nivel:** Filtrar desde relaciones y consultas avanzadas con múltiples joins.
+
+# Documentación de Endpoints - Practice API (Niveles Avanzados)
+
+---
+
+## NIVEL 11 - FILTRADO POR RELACIONES (RELATIONAL FILTERS)
+
+**Sinopsis:** Segmentación de datos basada en propiedades de sus modelos asociados.
+
+**Objetivos de aprendizaje:**
+
+- Filtrar registros utilizando cuantificadores (`some`, `every`, `none`).
+- Aplicar condiciones de búsqueda que atraviesen múltiples capas de relación.
+- Diferenciar entre la existencia parcial y total de registros relacionados.
+
+**Métodos a enfocar:**
+
+- `some`
+- `every`
+- `none`
+- `is`
+- `isNot`
+
+### Operadores de Relación
+
+Prisma proporciona operadores especiales para filtrar por relaciones:
+
+| Operador | Descripción                      | Ejemplo de Uso                                      |
+| -------- | -------------------------------- | --------------------------------------------------- |
+| `some`   | Al menos uno cumple la condición | Usuarios con **al menos un** post publicado         |
+| `none`   | Ninguno cumple la condición      | Usuarios **sin ningún** post                        |
+| `every`  | Todos cumplen la condición       | Usuarios donde **todos** sus posts están publicados |
+| `is`     | La relación one-to-one cumple    | Usuario **con** perfil                              |
+| `isNot`  | La relación one-to-one no cumple | Usuario **sin** perfil                              |
+
+---
+
+---
+
+### 📂 **11.1 | Usuarios que tienen posts (some)**
+
+---
+
+- **Método del controlador:** `findUsersWithAnyPost()`
+- **Endpoint:** `GET /practice/filter/users-with-posts`
+- **Descripción:** Retorna usuarios que tengan al menos un post (independientemente de su contenido).
+- **Concepto:** Cuantificador `some`.
+
+```bash
+curl http://localhost:3000/practice/filter/users-with-posts
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('filter/users-with-posts')
+findUsersWithAnyPost() {
+  return this.practiceService.findUsersWithAnyPost();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithAnyPost() {
+  return this.prisma.user.findMany({
+    where: {
+      posts: {
+        some: {}, // "some" = al menos uno
+      },
+    },
+  });
+}
+```
+
+**Query Prisma:**
+
+```typescript
+where: {
+  posts: {
+    some: {
+    } // Al menos un post (cualquiera)
+  }
+}
+```
+
+**Espejo SQL:**
+
+```sql
+SELECT * FROM "User" u
+WHERE EXISTS (
+  SELECT 1 FROM "Post" p WHERE p."authorId" = u."id"
+);
+```
+
+---
+
+---
+
+### 📂 **11.2 | Usuarios sin posts**
+
+---
+
+- **Método del controlador:** `findUsersWithoutPosts()`
+- **Endpoint:** `GET /practice/filter/users-without-posts`
+- **Descripción:** Usuarios que NO tienen ningún post (operador `none`)
+- **Concepto:** Filtrar por ausencia de relación
+
+```bash
+curl http://localhost:3000/practice/filter/users-without-posts
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('filter/users-without-posts')
+findUsersWithoutPosts() {
+  return this.practiceService.findUsersWithoutPosts();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithoutPosts() {
+  return this.prisma.user.findMany({
+    where: {
+      posts: {
+        none: {}, // "none" = ninguno
+      },
+    },
+  });
+}
+```
+
+**Query Prisma:**
+
+```typescript
+where: {
+  posts: {
+    none: {
+    } // Ningún post
+  }
+}
+```
+
+**Espejo SQL:**
+
+```sql
+SELECT * FROM "User" u
+WHERE NOT EXISTS (
+  SELECT 1 FROM "Post" p WHERE p."authorId" = u."id"
+);
+```
+
+---
+
+---
+
+### 📂 **11.3 | Usuarios con al menos un post publicado**
+
+---
+
+- **Método del controlador:** `findUsersWithPublishedPost()`
+- **Endpoint:** `GET /practice/filter/users-with-published-post`
+- **Descripción:** Usuarios con `some` post donde `published = true`
+- **Concepto:** Filtrar por condición específica en relación
+
+```bash
+curl http://localhost:3000/practice/filter/users-with-published-post
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('filter/users-with-published-post')
+findUsersWithPublishedPost() {
+  return this.practiceService.findUsersWithPublishedPost();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithPublishedPost() {
+  return this.prisma.user.findMany({
+    where: {
+      posts: {
+        some: {
+          published: true,
+        },
+      },
+    },
+  });
+}
+```
+
+**Query Prisma:**
+
+```typescript
+where: {
+  posts: {
+    some: {
+      published: true; // Al menos un post publicado
+    }
+  }
+}
+```
+
+**Espejo SQL:**
+
+```sql
+SELECT * FROM "User" u
+WHERE EXISTS (
+  SELECT 1 FROM "Post" p
+  WHERE p."authorId" = u."id" AND p."published" = 1
+);
+```
+
+---
+
+### 💡 Desafíos Extra - Nivel 11
+
+1. **La paradoja de every**: ¿Qué devuelve `every` si un usuario NO tiene posts? Investiga por qué el resultado es un "true" vacante (vacuous truth).
+2. **Filtros Negativos**: ¿Cómo buscarías usuarios que NO tengan ningún post con más de 1000 visitas (none)?
+3. **Puntaje de Actividad**: Intenta diseñar una query que traiga usuarios que tengan al menos 3 posts Y que todos estén publicados. (Pista: Combina `some` con `_count` o lógica múltiple).
+
+---
+
+### 📂 **11.4 | Usuarios con posts populares (>200 views)**
+
+---
+
+- **Método del controlador:** `findUsersWithPopularPosts()`
+- **Endpoint:** `GET /practice/filter/users-with-popular-posts`
+- **Descripción:** Usuarios con posts que tienen más de 200 visualizaciones
+- **Concepto:** Condición numérica en relación
+
+```bash
+curl http://localhost:3000/practice/filter/users-with-popular-posts
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('filter/users-with-popular-posts')
+findUsersWithPopularPosts() {
+  return this.practiceService.findUsersWithPopularPosts();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithPopularPosts() {
+  return this.prisma.user.findMany({
+    where: {
+      posts: {
+        some: {
+          viewCount: { gt: 200 },
+        },
+      },
+    },
+    include: {
+      posts: {
+        where: {
+          viewCount: { gt: 200 },
+        },
+      },
+    },
+  });
+}
+```
+
+**Query Prisma:**
+
+```typescript
+where: {
+  posts: {
+    some: {
+      viewCount: {
+        gt: 200;
+      }
+    }
+  }
+}
+```
+
+---
+
+---
+
+### 📂 **11.5 | Usuarios donde TODOS sus posts están publicados**
+
+---
+
+- **Método del controlador:** `findUsersWithAllPostsPublished()`
+- **Endpoint:** `GET /practice/filter/users-all-posts-published`
+- **Descripción:** Usa el operador `every` - todos los posts deben estar publicados
+- **Concepto:** Condición universal en relaciones
+
+```bash
+curl http://localhost:3000/practice/filter/users-all-posts-published
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('filter/users-all-posts-published')
+findUsersWithAllPostsPublished() {
+  return this.practiceService.findUsersWithAllPostsPublished();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithAllPostsPublished() {
+  return this.prisma.user.findMany({
+    where: {
+      posts: {
+        every: {
+          published: true,
+        },
+      },
+    },
+  });
+}
+```
+
+**Query Prisma:**
+
+```typescript
+where: {
+  posts: {
+    every: {
+      published: true; // TODOS los posts publicados
+    }
+  }
+}
+```
+
+**Nota importante:** Si un usuario NO tiene posts, también se incluye (vacío cumple `every`).
+
+---
+
+---
+
+### 📂 **11.6 | Posts que tienen comentarios**
+
+---
+
+- **Método del controlador:** `findPostsHavingComments()`
+- **Endpoint:** `GET /practice/filter/posts-with-comments`
+- **Descripción:** Posts con al menos un comentario
+- **Concepto:** Filtrar por relación anidada
+
+```bash
+curl http://localhost:3000/practice/filter/posts-with-comments
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('filter/posts-with-comments')
+findPostsHavingComments() {
+  return this.practiceService.findPostsHavingComments();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findPostsHavingComments() {
+  return this.prisma.post.findMany({
+    where: {
+      comments: {
+        some: {},
+      },
+    },
+  });
+}
+```
+
+---
+
+---
+
+### 📂 **11.7 | Posts sin comentarios**
+
+---
+
+- **Método del controlador:** `findPostsWithoutCommentsList()`
+- **Endpoint:** `GET /practice/filter/posts-without-comments`
+- **Descripción:** Posts sin ningún comentario (útil para detectar bajo engagement)
+- **Concepto:** Ausencia de relación anidada
+
+```bash
+curl http://localhost:3000/practice/filter/posts-without-comments
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('filter/posts-without-comments')
+findPostsWithoutCommentsList() {
+  return this.practiceService.findPostsWithoutCommentsList();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findPostsWithoutCommentsList() {
+  return this.prisma.post.findMany({
+    where: {
+      comments: {
+        none: {},
+      },
+    },
+  });
+}
+```
+
+---
+
+---
+
+### 📂 **11.8 | Usuarios con posts en categoría específica**
+
+---
+
+- **Método del controlador:** `findUsersByCategory()`
+- **Endpoint:** `GET /practice/filter/users-by-category/:categoryId`
+- **Descripción:** Filtrar usuarios por relación many-to-many anidada
+- **Concepto:** Navegación profunda de relaciones
+
+```bash
+curl http://localhost:3000/practice/filter/users-by-category/1
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('filter/users-by-category/:categoryId')
+findUsersByCategory(@Param('categoryId', ParseIntPipe) categoryId: number) {
+  return this.practiceService.findUsersByCategory(categoryId);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersByCategory(categoryId: number) {
+  return this.prisma.user.findMany({
+    where: {
+      posts: {
+        some: {
+          postCategories: {
+            some: {
+              categoryId: categoryId,
+            },
+          },
+        },
+      },
+    },
+  });
+}
+```
+
+**Query Prisma:**
+
+```typescript
+where: {
+  posts: {
+    some: {
+      postCategories: {
+        some: {
+          categoryId: categoryId;
+        }
+      }
+    }
+  }
+}
+```
+
+**Explicación:** Usuario → tiene posts → que tienen categorías → con ID específico
+
+---
+
+---
+
+### 📂 **11.9 | Posts de autores activos**
+
+---
+
+- **Método del controlador:** `findPostsFromActiveAuthors()`
+- **Endpoint:** `GET /practice/filter/posts-from-active-authors`
+- **Descripción:** Filtrar por condición en relación inversa (hacia arriba)
+- **Concepto:** Filtrado bidireccional
+
+```bash
+curl http://localhost:3000/practice/filter/posts-from-active-authors
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('filter/posts-from-active-authors')
+findPostsFromActiveAuthors() {
+  return this.practiceService.findPostsFromActiveAuthors();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findPostsFromActiveAuthors() {
+  return this.prisma.post.findMany({
+    where: {
+      author: {
+        isActive: true,
+      },
+    },
+    include: {
+      author: {
+        select: {
+          name: true,
+          email: true,
+        },
+      },
+    },
+  });
+}
+```
+
+**Query Prisma:**
+
+```typescript
+where: {
+  author: {
+    isActive: true; // Condición en el modelo relacionado
+  }
+}
+```
+
+---
+
+---
+
+### 📂 **11.10 | Usuarios con perfil Y posts publicados**
+
+---
+
+- **Método del controlador:** `findUsersWithProfileAndPublishedPosts()`
+- **Endpoint:** `GET /practice/filter/users-profile-and-posts`
+- **Descripción:** Múltiples condiciones en diferentes relaciones
+- **Concepto:** Combinar filtros de múltiples relaciones
+
+```bash
+curl http://localhost:3000/practice/filter/users-profile-and-posts
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('filter/users-profile-and-posts')
+findUsersWithProfileAndPublishedPosts() {
+  return this.practiceService.findUsersWithProfileAndPublishedPosts();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithProfileAndPublishedPosts() {
+  return this.prisma.user.findMany({
+    where: {
+      AND: [
+        {
+          profile: {
+            isNot: null, // Tiene perfil
+          },
+        },
+        {
+          posts: {
+            some: {
+              published: true,
+            },
+          },
+        },
+      ],
+    },
+  });
+}
+```
+
+**Query Prisma:**
+
+```typescript
+where: {
+  AND: [
+    {
+      profile: {
+        isNot: null, // Tiene perfil
+      },
+    },
+    {
+      posts: {
+        some: {
+          published: true,
+        },
+      },
+    },
+  ];
+}
+```
+
+---
+
+---
+
+### 📂 **11.11 | Posts con comentarios de autor específico**
+
+---
+
+- **Método del controlador:** `findPostsWithCommentsFromAuthor()`
+- **Endpoint:** `GET /practice/filter/posts-with-comments-from/:authorName`
+- **Descripción:** Filtrar por campo de texto en relación
+- **Concepto:** Búsqueda de texto en relaciones
+
+```bash
+curl http://localhost:3000/practice/filter/posts-with-comments-from/Juan
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('filter/posts-with-comments-from/:authorName')
+findPostsWithCommentsFromAuthor(@Param('authorName') authorName: string) {
+  return this.practiceService.findPostsWithCommentsFromAuthor(authorName);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findPostsWithCommentsFromAuthor(authorName: string) {
+  return this.prisma.post.findMany({
+    where: {
+      comments: {
+        some: {
+          authorName: {
+            contains: authorName,
+          },
+        },
+      },
+    },
+    include: {
+      comments: {
+        where: {
+          authorName: {
+            contains: authorName,
+          },
+        },
+      },
+    },
+  });
+}
+```
+
+---
+
+---
+
+### 📂 **11.12 | Usuarios activos con posts recientes**
+
+---
+
+- **Método del controlador:** `findActiveUsersWithRecentPosts()`
+- **Endpoint:** `GET /practice/filter/active-users-recent-posts/:days`
+- **Descripción:** Combinar condiciones del modelo principal con relaciones
+- **Concepto:** Filtros complejos con fechas
+
+```bash
+curl http://localhost:3000/practice/filter/active-users-recent-posts/7
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('filter/active-users-recent-posts/:days')
+findActiveUsersWithRecentPosts(@Param('days', ParseIntPipe) days: number) {
+  return this.practiceService.findActiveUsersWithRecentPosts(days);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findActiveUsersWithRecentPosts(days: number) {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+
+  return this.prisma.user.findMany({
+    where: {
+      AND: [
+        { isActive: true },
+        {
+          posts: {
+            some: {
+              createdAt: { gte: date },
+            },
+          },
+        },
+      ],
+    },
+  });
+}
+```
+
+---
+
+### 📂 **11.13 | Posts con múltiples categorías**
+
+---
+
+- **Método del controlador:** `findPostsWithMultipleCategories()`
+- **Endpoint:** `GET /practice/filter/posts-multiple-categories/:min`
+- **Descripción:** Posts que tienen al menos N categorías asociadas
+- **Concepto:** Filtrar many-to-many por cantidad de relaciones
+
+```bash
+curl http://localhost:3000/practice/filter/posts-multiple-categories/2
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('filter/posts-multiple-categories/:min')
+findPostsWithMultipleCategories(@Param('min', ParseIntPipe) min: number) {
+  return this.practiceService.findPostsWithMultipleCategories(min);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findPostsWithMultipleCategories(minCategories: number) {
+  return this.prisma.post.findMany({
+    where: {
+      postCategories: {
+        some: {},
+      },
+    },
+    include: {
+      _count: {
+        select: {
+          postCategories: true,
+        },
+      },
+      postCategories: {
+        include: {
+          category: true,
+        },
+      },
+    },
+  });
+}
+```
+
+---
+
+---
+
+### 📂 **11.14 | Usuarios sin perfil pero con posts**
+
+---
+
+- **Método del controlador:** `findUsersWithoutProfileButWithPosts()`
+- **Endpoint:** `GET /practice/filter/users-no-profile-with-posts`
+- **Descripción:** Combinar `is null` (one-to-one) con `some` (one-to-many)
+- **Concepto:** Condiciones mixtas de relaciones
+
+```bash
+curl http://localhost:3000/practice/filter/users-no-profile-with-posts
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('filter/users-no-profile-with-posts')
+findUsersWithoutProfileButWithPosts() {
+  return this.practiceService.findUsersWithoutProfileButWithPosts();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithoutProfileButWithPosts() {
+  return this.prisma.user.findMany({
+    where: {
+      AND: [
+        {
+          profile: {
+            is: null,
+          },
+        },
+        {
+          posts: {
+            some: {},
+          },
+        },
+      ],
+    },
+  });
+}
+```
+
+**Query Prisma:**
+
+```typescript
+where: {
+  AND: [
+    {
+      profile: {
+        is: null, // Sin perfil
+      },
+    },
+    {
+      posts: {
+        some: {}, // Con posts
+      },
+    },
+  ];
+}
+```
+
+---
+
+---
+
+### 📂 **11.15 | Posts populares de usuarios activos en categoría**
+
+---
+
+- **Método del controlador:** `findPopularPostsFromActiveUsersInCategory()`
+- **Endpoint:** `GET /practice/filter/popular-posts?categoryId=1&minViews=100`
+- **Descripción:** Query complejo con múltiples relaciones y condiciones
+- **Concepto:** Consulta avanzada para reportes
+
+```bash
+curl "http://localhost:3000/practice/filter/popular-posts?categoryId=1&minViews=100"
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('filter/popular-posts')
+findPopularPostsFromActiveUsersInCategory(
+  @Query('categoryId', ParseIntPipe) categoryId: number,
+  @Query('minViews', ParseIntPipe) minViews: number,
+) {
+  return this.practiceService.findPopularPostsFromActiveUsersInCategory(
+    categoryId,
+    minViews,
+  );
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findPopularPostsFromActiveUsersInCategory(
+  categoryId: number,
+  minViews: number,
+) {
+  return this.prisma.post.findMany({
+    where: {
+      AND: [
+        { viewCount: { gte: minViews } },
+        { published: true },
+        {
+          author: {
+            isActive: true,
+          },
+        },
+        {
+          postCategories: {
+            some: {
+              categoryId: categoryId,
+            },
+          },
+        },
+      ],
+    },
+    include: {
+      author: {
+        select: {
+          name: true,
+          email: true,
+        },
+      },
+      postCategories: {
+        include: {
+          category: true,
+        },
+      },
+      _count: {
+        select: {
+          comments: true,
+        },
+      },
+    },
+    orderBy: {
+      viewCount: 'desc',
+    },
+  });
+}
+```
+
+**Condiciones combinadas:**
+
+- Post con mínimo de views
+- Post publicado
+- Autor activo
+- Post en categoría específica
+
+---
+
+---
+
+### 📂 **11.16 | Categorías con posts publicados**
+
+---
+
+- **Método del controlador:** `findCategoriesWithPublishedPosts()`
+- **Endpoint:** `GET /practice/filter/categories-with-published-posts`
+- **Descripción:** Filtrar desde el lado opuesto de many-to-many
+- **Concepto:** Navegación inversa de many-to-many
+
+```bash
+curl http://localhost:3000/practice/filter/categories-with-published-posts
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('filter/categories-with-published-posts')
+findCategoriesWithPublishedPosts() {
+  return this.practiceService.findCategoriesWithPublishedPosts();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findCategoriesWithPublishedPosts() {
+  return this.prisma.category.findMany({
+    where: {
+      posts: {
+        some: {
+          post: {
+            published: true,
+          },
+        },
+      },
+    },
+    include: {
+      _count: {
+        select: {
+          posts: true,
+        },
+      },
+    },
+  });
+}
+```
+
+---
+
+---
+
+### 📂 **11.17 | Usuarios con posts sin comentarios**
+
+---
+
+- **Método del controlador:** `findUsersWithPostsWithoutComments()`
+- **Endpoint:** `GET /practice/filter/users-posts-no-comments`
+- **Descripción:** Negación en relación anidada (posts sin comentarios)
+- **Concepto:** `none` en relaciones anidadas
+
+```bash
+curl http://localhost:3000/practice/filter/users-posts-no-comments
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('filter/users-posts-no-comments')
+findUsersWithPostsWithoutComments() {
+  return this.practiceService.findUsersWithPostsWithoutComments();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+findUsersWithPostsWithoutComments() {
+  return this.prisma.user.findMany({
+    where: {
+      posts: {
+        some: {
+          comments: {
+            none: {},
+          },
+        },
+      },
+    },
+  });
+}
+```
+
+---
+
+---
+
+### 📂 **11.18 | Usuarios engaged (con actividad)**
+
+---
+
+- **Método del controlador:** `findEngagedUsers()`
+- **Endpoint:** `GET /practice/filter/engaged-users`
+- **Descripción:** Filtros dinámicos complejos para análisis de usuarios
+- **Concepto:** Query parametrizable para dashboards
+- **Parámetros opcionales:**
+  - `minPosts`: Mínimo de posts
+  - `minViews`: Mínimo de views por post
+  - `days`: Posts en últimos N días
+
+```bash
+curl "http://localhost:3000/practice/filter/engaged-users?minPosts=2&minViews=150&days=30"
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('filter/engaged-users')
+findEngagedUsers(
+  @Query('minPosts') minPosts?: string,
+  @Query('minViews') minViews?: string,
+  @Query('days') days?: string,
+) {
+  const params: any = {};
+  if (minPosts) params.minPosts = parseInt(minPosts, 10);
+  if (minViews) params.minViews = parseInt(minViews, 10);
+  if (days) params.days = parseInt(days, 10);
+
+  return this.practiceService.findEngagedUsers(params);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async findEngagedUsers(params: {
+  minPosts?: number;
+  minViews?: number;
+  days?: number;
+}) {
+  const date = new Date();
+  if (params.days) {
+    date.setDate(date.getDate() - params.days);
+  }
+
+  const users = await this.prisma.user.findMany({
+    where: {
+      AND: [
+        { isActive: true },
+        {
+          posts: {
+            some: {
+              AND: [
+                { published: true },
+                ...(params.minViews
+                  ? [{ viewCount: { gte: params.minViews } }]
+                  : []),
+                ...(params.days ? [{ createdAt: { gte: date } }] : []),
+              ],
+            },
+          },
+        },
+      ],
+    },
+    include: {
+      _count: {
+        select: {
+          posts: true,
+        },
+      },
+      posts: {
+        where: {
+          published: true,
+          ...(params.minViews && { viewCount: { gte: params.minViews } }),
+          ...(params.days && { createdAt: { gte: date } }),
+        },
+        select: {
+          id: true,
+          title: true,
+          viewCount: true,
+          createdAt: true,
+        },
+        orderBy: {
+          viewCount: 'desc',
+        },
+        take: 5,
+      },
+    },
+  });
+
+  const minPosts = params.minPosts;
+  if (minPosts) {
+    return users.filter((user) => user._count.posts >= minPosts);
+  }
+
+  return users;
+}
+```
+
+---
+
+## NIVEL 12 - CONSULTAS AVANZADAS Y DASHBOARDS
+
+**Sinopsis:** Orquestación de múltiples técnicas para resolver requerimientos de negocio complejos.
+
+**Objetivos de aprendizaje:**
+
+- Combinar agregaciones, proyecciones y filtros en consultas transversales.
+- Implementar algoritmos de búsqueda y recomendación.
+- Optimizar el rendimiento mediante la paralelización de promesas.
+
+**Métodos a enfocar:**
+
+- `Promise.all()`
+- `aggregate()`
+- `select`
+- `include`
+
+---
+
+---
+
+### 📂 **12.1 | Búsqueda full-text en múltiples tablas**
+
+---
+
+- **Método del controlador:** `fullTextSearch()`
+- **Endpoint:** `GET /practice/advanced/search/:term`
+- **Descripción:** Busca un término en usuarios, posts y comentarios simultáneamente.
+- **Concepto:** Orquestación con `Promise.all()`.
+
+```bash
+curl http://localhost:3000/practice/advanced/search/tecnologia
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('advanced/search/:term')
+fullTextSearch(@Param('term') searchTerm: string) {
+  return this.practiceService.fullTextSearch(searchTerm);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async fullTextSearch(searchTerm: string) {
+  const [users, posts, comments] = await Promise.all([
+    this.prisma.user.findMany({
+      where: {
+        OR: [
+          { name: { contains: searchTerm } },
+          { email: { contains: searchTerm } },
+        ],
+      },
+      take: 10,
+    }),
+    this.prisma.post.findMany({
+      where: {
+        OR: [
+          { title: { contains: searchTerm } },
+          { content: { contains: searchTerm } },
+        ],
+      },
+      include: {
+        author: {
+          select: {
+            name: true,
+          },
+        },
+      },
+      take: 10,
+    }),
+    this.prisma.comment.findMany({
+      where: {
+        content: { contains: searchTerm },
+      },
+      include: {
+        post: {
+          select: {
+            title: true,
+          },
+        },
+      },
+      take: 10,
+    }),
+  ]);
+
+  return {
+    users,
+    posts,
+    comments,
+    total: users.length + posts.length + comments.length,
+  };
+}
+```
+
+---
+
+---
+
+### 📂 **12.2 | Usuarios con estadísticas de posts**
+
+---
+
+- **Método del controlador:** `getUsersWithPostStats()`
+- **Endpoint:** `GET /practice/advanced/users-with-stats`
+- **Descripción:** Listado de usuarios enriquecido con cálculos agregados de sus posts.
+- **Concepto:** `aggregate` dentro de un mapeo de resultados.
+
+```bash
+curl http://localhost:3000/practice/advanced/users-with-stats
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('advanced/users-with-stats')
+getUsersWithPostStats() {
+  return this.practiceService.getUsersWithPostStats();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async getUsersWithPostStats() {
+  const users = await this.prisma.user.findMany({
+    include: {
+      _count: {
+        select: {
+          posts: true,
+        },
+      },
+    },
+  });
+
+  const usersWithStats = await Promise.all(
+    users.map(async (user) => {
+      const postStats = await this.prisma.post.aggregate({
+        where: { authorId: user.id },
+        _sum: { viewCount: true },
+        _avg: { viewCount: true },
+        _max: { viewCount: true },
+      });
+
+      return {
+        ...user,
+        postStats: {
+          totalPosts: user._count.posts,
+          totalViews: postStats._sum.viewCount || 0,
+          avgViews: postStats._avg.viewCount || 0,
+          maxViews: postStats._max.viewCount || 0,
+        },
+      };
+    }),
+  );
+
+  return usersWithStats;
+}
+```
+
+---
+
+---
+
+### 📂 **12.3 | Top autores por views**
+
+---
+
+- **Método del controlador:** `getTopAuthorsByViews()`
+- **Endpoint:** `GET /practice/advanced/top-authors?limit=5`
+- **Descripción:** Ranking de autores basado en la suma total de visualizaciones de sus posts publicados.
+- **Concepto:** Agregación + Ordenamiento manual.
+
+```bash
+curl http://localhost:3000/practice/advanced/top-authors?limit=5
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('advanced/top-authors')
+getTopAuthorsByViews(@Query('limit', ParseIntPipe) limit: number = 10) {
+  return this.practiceService.getTopAuthorsByViews(limit);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async getTopAuthorsByViews(limit: number = 10) {
+  const users = await this.prisma.user.findMany({
+    where: {
+      posts: {
+        some: {},
+      },
+    },
+  });
+
+  const usersWithViews = await Promise.all(
+    users.map(async (user) => {
+      const stats = await this.prisma.post.aggregate({
+        where: { authorId: user.id, published: true },
+        _sum: { viewCount: true },
+        _count: true,
+      });
+
+      return {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        totalPosts: stats._count,
+        totalViews: stats._sum.viewCount || 0,
+      };
+    }),
+  );
+
+  return usersWithViews
+    .sort((a, b) => b.totalViews - a.totalViews)
+    .slice(0, limit);
+}
+```
+
+---
+
+---
+
+### 📂 **12.4 | Posts relacionados (por categorías similares)**
+
+---
+
+- **Método del controlador:** `findRelatedPosts()`
+- **Endpoint:** `GET /practice/advanced/related-posts/:postId?limit=5`
+- **Descripción:** Encuentra posts que tienen al menos una categoría en común con el post especificado.
+- **Concepto:** Filtrado por inclusión en array dinámico (`in`).
+
+```bash
+curl http://localhost:3000/practice/advanced/related-posts/1?limit=5
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('advanced/related-posts/:postId')
+findRelatedPosts(
+  @Param('postId', ParseIntPipe) postId: number,
+  @Query('limit', ParseIntPipe) limit: number = 5,
+) {
+  return this.practiceService.findRelatedPosts(postId, limit);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async findRelatedPosts(postId: number, limit: number = 5) {
+  const currentPost = await this.prisma.post.findUnique({
+    where: { id: postId },
+    include: {
+      postCategories: {
+        select: { categoryId: true },
+      },
+    },
+  });
+
+  if (!currentPost) return [];
+
+  const categoryIds = currentPost.postCategories.map((pc) => pc.categoryId);
+
+  return this.prisma.post.findMany({
+    where: {
+      AND: [
+        { id: { not: postId } },
+        { published: true },
+        {
+          postCategories: {
+            some: {
+              categoryId: { in: categoryIds },
+            },
+          },
+        },
+      ],
+    },
+    include: {
+      author: {
+        select: { name: true },
+      },
+      postCategories: {
+        include: { category: true },
+      },
+    },
+    take: limit,
+    orderBy: {
+      viewCount: 'desc',
+    },
+  });
+}
+```
+
+---
+
+---
+
+### 📂 **12.5 | Feed de actividad reciente**
+
+---
+
+- **Método del controlador:** `getActivityFeed()`
+- **Endpoint:** `GET /practice/advanced/activity-feed?days=7&limit=20`
+- **Descripción:** Genera una línea de tiempo cronológica combinando posts y comentarios recientes.
+- **Concepto:** Combinación programática de flujos de datos.
+
+```bash
+curl "http://localhost:3000/practice/advanced/activity-feed?days=7&limit=20"
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('advanced/activity-feed')
+getActivityFeed(
+  @Query('days', ParseIntPipe) days: number = 7,
+  @Query('limit', ParseIntPipe) limit: number = 20,
+) {
+  return this.practiceService.getActivityFeed(days, limit);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async getActivityFeed(days: number = 7, limit: number = 20) {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+
+  const [recentPosts, recentComments] = await Promise.all([
+    this.prisma.post.findMany({
+      where: {
+        createdAt: { gte: date },
+        published: true,
+      },
+      include: {
+        author: { select: { name: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+    }),
+    this.prisma.comment.findMany({
+      where: { createdAt: { gte: date } },
+      include: {
+        post: { select: { title: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+    }),
+  ]);
+
+  const activities = [
+    ...recentPosts.map((post) => ({
+      type: 'POST',
+      id: post.id,
+      title: post.title,
+      userName: post.author.name,
+      date: post.createdAt,
+    })),
+    ...recentComments.map((comment) => ({
+      type: 'COMMENT',
+      id: comment.id,
+      title: `En: ${comment.post.title}`,
+      userName: comment.authorName,
+      date: comment.createdAt,
+    })),
+  ];
+
+  return activities
+    .sort((a, b) => b.date.getTime() - a.date.getTime())
+    .slice(0, limit);
+}
+```
+
+---
+
+---
+
+### 📂 **12.6 | Dashboard de categorías**
+
+---
+
+- **Método del controlador:** `getCategoryDashboard()`
+- **Endpoint:** `GET /practice/advanced/category-dashboard`
+- **Descripción:** Proporciona un resumen de desempeño para cada categoría.
+- **Concepto:** Transformación compleja de datos relacionales.
+
+```bash
+curl http://localhost:3000/practice/advanced/category-dashboard
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('advanced/category-dashboard')
+getCategoryDashboard() {
+  return this.practiceService.getCategoryDashboard();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async getCategoryDashboard() {
+  const categories = await this.prisma.category.findMany({
+    include: {
+      _count: {
+        select: { posts: true },
+      },
+      posts: {
+        include: {
+          post: {
+            select: { viewCount: true },
+          },
+        },
+      },
+    },
+  });
+
+  return categories.map((cat) => {
+    const totalViews = cat.posts.reduce(
+      (sum, p) => sum + p.post.viewCount,
+      0,
+    );
+    const avgViews = cat._count.posts > 0 ? totalViews / cat._count.posts : 0;
+
+    return {
+      id: cat.id,
+      name: cat.name,
+      postCount: cat._count.posts,
+      totalViews,
+      avgViews,
+    };
+  });
+}
+```
+
+---
+
+---
+
+### 📂 **12.7 | Análisis de engagement avanzado**
+
+---
+
+- **Método del controlador:** `getEngagementAnalysis()`
+- **Endpoint:** `GET /practice/advanced/engagement-analysis`
+- **Descripción:** Analiza la relación entre visualizaciones y comentarios para determinar el compromiso real.
+- **Concepto:** Reporte analítico con múltiples agregaciones.
+
+```bash
+curl http://localhost:3000/practice/advanced/engagement-analysis
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('advanced/engagement-analysis')
+getEngagementAnalysis() {
+  return this.practiceService.getEngagementAnalysis();
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async getEngagementAnalysis() {
+  const posts = await this.prisma.post.findMany({
+    where: { published: true },
+    select: {
+      id: true,
+      title: true,
+      viewCount: true,
+      _count: {
+        select: { comments: true },
+      },
+    },
+  });
+
+  return posts.map((post) => ({
+    postId: post.id,
+    title: post.title,
+    views: post.viewCount,
+    comments: post._count.comments,
+    engagementRate:
+      post.viewCount > 0
+        ? (post._count.comments / post.viewCount) * 100
+        : 0,
+  }));
+}
+```
+
+---
+
+---
+
+### 📂 **12.8 | Usuarios similares (Intereses comunes)**
+
+---
+
+- **Método del controlador:** `findSimilarUsers()`
+- **Endpoint:** `GET /practice/advanced/similar-users/:userId?limit=5`
+- **Descripción:** Recomienda usuarios que han publicado en las mismas categorías que el usuario actual.
+- **Concepto:** Búsqueda por intersección de conjuntos de relaciones.
+
+```bash
+curl http://localhost:3000/practice/advanced/similar-users/1?limit=5
+```
+
+**Código del Controlador:**
+
+```typescript
+@Get('advanced/similar-users/:userId')
+findSimilarUsers(
+  @Param('userId', ParseIntPipe) userId: number,
+  @Query('limit', ParseIntPipe) limit: number = 5,
+) {
+  return this.practiceService.findSimilarUsers(userId, limit);
+}
+```
+
+**Código del Servicio:**
+
+```typescript
+async findSimilarUsers(userId: number, limit: number = 5) {
+  const userCategories = await this.prisma.postCategory.findMany({
+    where: { post: { authorId: userId } },
+    select: { categoryId: true },
+    distinct: ['categoryId'],
+  });
+
+  const categoryIds = userCategories.map((c) => c.categoryId);
+
+  return this.prisma.user.findMany({
+    where: {
+      id: { not: userId },
+      posts: {
+         some: {
+          postCategories: {
+            some: {
+              categoryId: { in: categoryIds },
+            },
+          },
+        },
+      },
+    },
+    include: {
+      _count: {
+        select: { posts: true },
+      },
+    },
+    take: limit,
+  });
+}
+```
+
+**Métodos a enfocar:**
+
+- `Promise.all()`
+- `aggregate()` combined with `findUnique`
+- Búsquedas con lógica manual
+
+---
+
+### 📂 **12.1 | Búsqueda multi-tabla (Full-text)**
+
+---
+
+- **Método del controlador:** `fullTextSearch()`
+- **Endpoint:** `GET /practice/advanced/search/:term`
+- **Descripción:** Busca un término en usuarios, posts y comentarios simultáneamente
+- **Concepto:** Búsqueda multi-tabla con queries paralelos
+
+```bash
+curl http://localhost:3000/practice/advanced/search/typescript
+```
+
+**Resultado esperado:**
+
+```json
+{
+  "users": [...],
+  "posts": [...],
+  "comments": [...],
+  "total": 15
+}
+```
+
+**Espejo SQL:**
+
+```sql
+-- Usuario
+SELECT * FROM "User" WHERE "name" LIKE '%typescript%' OR "email" LIKE '%typescript%';
+-- Post
+SELECT * FROM "Post" WHERE "title" LIKE '%typescript%' OR "content" LIKE '%typescript%';
+-- Comment
+SELECT * FROM "Comment" WHERE "content" LIKE '%typescript%';
+```
+
+**Técnica utilizada:**
+
+```typescript
+// Queries paralelos con Promise.all
+const [users, posts, comments] = await Promise.all([
+  prisma.user.findMany({ where: { OR: [...] } }),
+  prisma.post.findMany({ where: { OR: [...] } }),
+  prisma.comment.findMany({ where: { ... } })
+]);
+```
+
+---
+
+---
+
+### 📂 **12.2 | Usuarios con estadísticas de posts**
+
+---
+
+---
+
+### 💡 Desafíos Extra - Nivel 12
+
+1. **Optimización con Promise.all**: ¿Por qué usamos `Promise.all` en el endpoint `12.1`? Intenta comparar el tiempo de respuesta si ejecutas una query tras otra.
+2. **Dashboard de categorías**: Crea un endpoint que devuelva el nombre de todas las categorías y cuántos posts y usuarios interesados tiene cada una.
+3. **Feed Personalizado**: El feed de actividad (`12.5`) es global. ¿Cómo lo filtrarías para que solo muestre actividad de usuarios a los que una persona "sigue" (si existiera esa tabla)?
+
+---
+
+## 📘 CHEAT SHEET: PRISMA VS SQL
+
+Aquí tienes una referencia rápida para mapear tus conocimientos de SQL a la sintaxis de Prisma:
+
+| Operación SQL            | Operador Prisma      | Ejemplo Prisma                   |
+| :----------------------- | :------------------- | :------------------------------- |
+| `WHERE col = val`        | `equals` (o directo) | `{ age: 25 }`                    |
+| `WHERE col <> val`       | `not`                | `{ age: { not: 25 } }`           |
+| `WHERE col > val`        | `gt`                 | `{ age: { gt: 18 } }`            |
+| `WHERE col IN (...)`     | `in`                 | `{ age: { in: [20, 30] } }`      |
+| `WHERE col IS NULL`      | `null`               | `{ age: null }`                  |
+| `WHERE col LIKE '%...%'` | `contains`           | `{ name: { contains: 'Juan' } }` |
+| `WHERE col LIKE 'A%'`    | `startsWith`         | `{ name: { startsWith: 'A' } }`  |
+| `AND / OR / NOT`         | `AND` / `OR` / `NOT` | `{ OR: [...] }`                  |
+| `EXISTS`                 | `some`               | `{ posts: { some: {} } }`        |
+| `NOT EXISTS`             | `none`               | `{ posts: { none: {} } }`        |
+| `LEFT JOIN`              | `include` / `select` | `{ include: { posts: true } }`   |
+| `GROUP BY` / `HAVING`    | `groupBy` / `having` | `prisma.user.groupBy({ ... })`   |
+
+---
+
+### Notas de Estudio
+
+- **Prisma Studio**: Usa `npx prisma studio` para ver estos datos de forma visual mientras practicas con `curl`.
+- **Atomicidad**: Prisma garantiza que los `create/update` anidados ocurran dentro de una transacción de base de datos.
+- **Enfoque Pedagógico**: Este proyecto está diseñado para que compares directamente el código con el resultado. ¡No dejes de experimentar con los Desafíos Extra!
+
+- **Método del controlador:** `getUsersWithPostStats()`
+- **Endpoint:** `GET /practice/advanced/users-with-stats`
+- **Descripción:** Cada usuario con sus estadísticas de posts agregadas
+- **Concepto:** Combinar `findMany` con `aggregate` por usuario
+
+```bash
+curl http://localhost:3000/practice/advanced/users-with-stats
+```
+
+**Resultado esperado:**
+
+```json
+[
+  {
+    "id": 1,
+    "name": "Juan Pérez",
+    "postStats": {
+      "totalPosts": 3,
+      "totalViews": 450,
+      "avgViews": 150,
+      "maxViews": 300
+    }
+  }
+]
+```
+
+---
+
+---
+
+### 📂 **12.3 | Top autores por views**
+
+---
+
+- **Método del controlador:** `getTopAuthorsByViews()`
+- **Endpoint:** `GET /practice/advanced/top-authors?limit=10`
+- **Descripción:** Ranking de autores más populares por visualizaciones totales
+- **Concepto:** Agregación + ordenamiento en memoria
+
+```bash
+curl "http://localhost:3000/practice/advanced/top-authors?limit=5"
+```
+
+**Técnica:**
+
+1. Obtener todos los usuarios con posts
+2. Calcular total de views por usuario
+3. Ordenar en JavaScript
+4. Limitar resultados
+
+---
+
+---
+
+### 📂 **12.4 | Posts relacionados**
+
+---
+
+- **Método del controlador:** `findRelatedPosts()`
+- **Endpoint:** `GET /practice/advanced/related-posts/:postId?limit=5`
+- **Descripción:** Encuentra posts similares basándose en categorías en común
+- **Concepto:** Algoritmo de recomendación simple
+
+```bash
+curl "http://localhost:3000/practice/advanced/related-posts/1?limit=5"
+```
+
+**Algoritmo:**
+
+1. Obtener categorías del post actual
+2. Buscar posts con categorías similares
+3. Excluir el post actual
+4. Ordenar por popularidad
+
+---
+
+---
+
+### 📂 **12.5 | Feed de actividad**
+
+---
+
+- **Método del controlador:** `getActivityFeed()`
+- **Endpoint:** `GET /practice/advanced/activity-feed?days=7&limit=20`
+- **Descripción:** Timeline combinado de posts y comentarios recientes
+- **Concepto:** Unión de múltiples tipos de actividad
+
+```bash
+curl "http://localhost:3000/practice/advanced/activity-feed?days=7&limit=20"
+```
+
+**Resultado esperado:**
+
+```json
+[
+  {
+    "type": "post",
+    "date": "2024-12-17T10:00:00Z",
+    "data": { ... }
+  },
+  {
+    "type": "comment",
+    "date": "2024-12-17T09:30:00Z",
+    "data": { ... }
+  }
+]
+```
+
+---
+
+---
+
+### 📂 **12.6 | Dashboard de categorías**
+
+---
+
+- **Método del controlador:** `getCategoryDashboard()`
+- **Endpoint:** `GET /practice/advanced/category-dashboard`
+- **Descripción:** Estadísticas completas por cada categoría
+- **Concepto:** Métricas agregadas por categoría
+
+```bash
+curl http://localhost:3000/practice/advanced/category-dashboard
+```
+
+**Estadísticas incluidas:**
+
+- Total de posts
+- Posts publicados
+- Usuarios interesados
+- Total de views
+
+---
+
+---
+
+### 📂 **12.7 | Análisis de engagement**
+
+---
+
+- **Método del controlador:** `getEngagementAnalysis()`
+- **Endpoint:** `GET /practice/advanced/engagement-analysis`
+- **Descripción:** Métricas de interacción: tasa de comentarios por view
+- **Concepto:** Cálculo de KPIs (Key Performance Indicators)
+
+```bash
+curl http://localhost:3000/practice/advanced/engagement-analysis
+```
+
+**Métricas calculadas:**
+
+```json
+{
+  "id": 1,
+  "title": "Post Title",
+  "views": 300,
+  "comments": 15,
+  "engagementRate": "5.00", // (comments/views) * 100
+  "daysOld": 5
+}
+```
+
+---
+
+---
+
+### 📂 **12.8 | Usuarios similares**
+
+---
+
+- **Método del controlador:** `findSimilarUsers()`
+- **Endpoint:** `GET /practice/advanced/similar-users/:userId?limit=5`
+- **Descripción:** Encuentra usuarios con intereses similares (categorías comunes)
+- **Concepto:** Sistema de recomendación por similitud
+
+```bash
+curl "http://localhost:3000/practice/advanced/similar-users/1?limit=5"
+```
+
+**Algoritmo:**
+
+1. Obtener categorías del usuario
+2. Buscar usuarios con categorías en común
+3. Calcular score de similitud (cantidad de categorías comunes)
+4. Ordenar por score
+
+---
+
+---
+
+### 📂 **12.9 | Reporte completo de usuario**
+
+---
+
+- **Método del controlador:** `getUserReport()`
+- **Endpoint:** `GET /practice/advanced/user-report/:userId`
+- **Descripción:** Reporte detallado con toda la información relevante
+- **Concepto:** Consulta maestra para perfil de usuario
+
+```bash
+curl http://localhost:3000/practice/advanced/user-report/1
+```
+
+**Información incluida:**
+
+- Datos básicos y perfil
+- Estadísticas de posts (total, publicados, views, promedio)
+- Top 5 posts más populares
+- Categorías de interés
+- Total de comentarios recibidos
+
+---
+
+---
+
+### 📂 **12.10 | Posts trending**
+
+---
+
+- **Método del controlador:** `getTrendingPosts()`
+- **Endpoint:** `GET /practice/advanced/trending-posts?days=7&limit=10`
+- **Descripción:** Posts con más actividad reciente (views + comentarios ponderados)
+- **Concepto:** Algoritmo de trending
+
+```bash
+curl "http://localhost:3000/practice/advanced/trending-posts?days=7&limit=10"
+```
+
+**Fórmula del score:**
+
+```
+trendingScore = viewCount + (commentCount * 5)
+```
+
+**Explicación:** Los comentarios pesan más porque indican mayor engagement.
+
+---
+
+## CONCEPTOS CLAVE - NIVELES 11 Y 12
+
+### Operadores de Filtrado en Relaciones
+
+| Operador | Tipo de Relación          | Uso                   |
+| -------- | ------------------------- | --------------------- |
+| `some`   | One-to-many, Many-to-many | Al menos uno cumple   |
+| `none`   | One-to-many, Many-to-many | Ninguno cumple        |
+| `every`  | One-to-many, Many-to-many | Todos cumplen         |
+| `is`     | One-to-one                | La relación cumple    |
+| `isNot`  | One-to-one                | La relación no cumple |
+
+### Diferencia: Filtrar vs Incluir
+
+**Filtrar (WHERE en modelo principal):**
+
+```typescript
+// ¿QUÉ usuarios traer?
+where: {
+  posts: {
+    some: {
+      published: true;
+    }
+  }
+}
+// Trae solo usuarios que tengan al menos un post publicado
+```
+
+**Incluir (INCLUDE de relaciones):**
+
+```typescript
+// ¿QUÉ datos relacionados traer de cada usuario?
+include: {
+  posts: {
+    where: {
+      published: true;
+    }
+  }
+}
+// Trae todos los usuarios, pero solo sus posts publicados
+```
+
+### Patrones Comunes
+
+#### Patrón 1: Verificar Existencia
+
+```typescript
+// Tiene al menos uno
+where: {
+  posts: {
+    some: {
+    }
+  }
+}
+
+// No tiene ninguno
+where: {
+  posts: {
+    none: {
+    }
+  }
+}
+```
+
+#### Patrón 2: Condición en Relación
+
+```typescript
+// Al menos uno cumple condición
+where: {
+  posts: {
+    some: {
+      published: true,
+      viewCount: { gt: 100 }
+    }
+  }
+}
+```
+
+#### Patrón 3: Todos Cumplen
+
+```typescript
+// Todos los posts publicados
+where: {
+  posts: {
+    every: {
+      published: true;
+    }
+  }
+}
+```
+
+#### Patrón 4: Navegación Profunda
+
+```typescript
+// Usuario → Post → Categoría
+where: {
+  posts: {
+    some: {
+      postCategories: {
+        some: {
+          categoryId: 1;
+        }
+      }
+    }
+  }
+}
+```
+
+### Optimización de Consultas Complejas
+
+**Problema: Múltiples consultas en bucle**
+
+```typescript
+// ❌ MAL - N consultas
+for (const user of users) {
+  const stats = await prisma.post.aggregate({
+    where: { authorId: user.id },
+  });
+}
+```
+
+**Solución: Consultas paralelas**
+
+```typescript
+// ✅ BIEN - Paralelización
+const usersWithStats = await Promise.all(
+  users.map(async (user) => {
+    const stats = await prisma.post.aggregate({
+      where: { authorId: user.id },
+    });
+    return { ...user, stats };
+  }),
+);
+```
+
+**Mejor aún: Raw SQL o Views materializadas para casos muy complejos**
+
+### Agregaciones con Relaciones
+
+**Técnica combinada:**
+
+```typescript
+// 1. Obtener registros con _count
+const users = await prisma.user.findMany({
+  include: {
+    _count: { select: { posts: true } },
+  },
+});
+
+// 2. Calcular agregaciones adicionales
+const stats = await prisma.post.aggregate({
+  where: { authorId: userId },
+  _sum: { viewCount: true },
+  _avg: { viewCount: true },
+});
+```
+
+### Casos de Uso Reales
+
+| Caso de Uso                | Técnica Prisma                   |
+| -------------------------- | -------------------------------- |
+| "Usuarios activos"         | `some` con fecha reciente        |
+| "Contenido sin engagement" | `none` en comentarios            |
+| "Top contributors"         | `aggregate` + sort en memoria    |
+| "Recomendaciones"          | Búsqueda por atributos comunes   |
+| "Feed de actividad"        | Union de múltiples queries       |
+| "Análisis de tendencias"   | Fórmula de scoring personalizada |
+
+---
+
+## RESUMEN DE TÉCNICAS AVANZADAS
+
+### Queries Paralelos
+
+```typescript
+const [data1, data2, data3] = await Promise.all([
+  prisma.model1.findMany(),
+  prisma.model2.findMany(),
+  prisma.model3.findMany(),
+]);
+```
+
+### Agregaciones por Registro
+
+```typescript
+const records = await prisma.model.findMany();
+const withStats = await Promise.all(
+  records.map(async (record) => {
+    const stats = await prisma.related.aggregate({
+      where: { foreignKey: record.id },
+    });
+    return { ...record, stats };
+  }),
+);
+```
+
+### Scoring y Ranking
+
+```typescript
+const items = await prisma.model.findMany();
+const scored = items.map((item) => ({
+  ...item,
+  score: calculateScore(item),
+}));
+scored.sort((a, b) => b.score - a.score);
+```
+
+### Combinación de Resultados
+
+```typescript
+const combined = [
+  ...posts.map((p) => ({ type: 'post', data: p })),
+  ...comments.map((c) => ({ type: 'comment', data: c })),
+].sort((a, b) => b.data.date - a.data.date);
+```
+
+---
+
+## PRÓXIMO NIVEL: RELACIONES RECURSIVAS
+
+En el siguiente nivel abordaremos **relaciones recursivas**, específicamente para modelar una estructura de **plan de cuentas contable**, donde cada cuenta puede tener cuentas hijas de cualquier nivel de profundidad.
+
+**Características:**
+
+- Jerarquías de N niveles
+- Autorreferencia en el modelo
+- Consultas recursivas
+- Navegación de árbol (parent/children)

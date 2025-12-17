@@ -4,12 +4,12 @@ import {
   Query,
   Param,
   ParseIntPipe,
-  ParseBoolPipe,
   Put,
   Post,
   Body,
   Patch,
   Delete,
+  ParseArrayPipe,
 } from '@nestjs/common';
 import { PracticeService } from './practice.service';
 
@@ -18,11 +18,15 @@ export class PracticeController {
   constructor(private readonly practiceService: PracticeService) {}
 
   // ==========================================
-  // ENDPOINTS NIVEL 1 - BÁSICOS
+  // NIVEL 1: CONSULTAS BÁSICAS
+  // Sinopsis: Introducción a la recuperación de datos elemental desde una única tabla.
+  // Objetivos: Comprender la diferencia entre búsqueda única y múltiple; manejar resultados nulos.
+  // Métodos a enfocar: findMany(), findUnique(), findFirst()
   // ==========================================
 
   /**
-   * Obtener todos los usuarios
+   * 1.1 Obtener todos los usuarios
+   * Expone el listado completo de usuarios sin aplicar filtros adicionales.
    */
   @Get('all')
   findAll() {
@@ -30,7 +34,9 @@ export class PracticeController {
   }
 
   /**
-   * 1.1 Buscar por ID (findUnique)
+   * 1.2 Buscar por ID (findUnique)
+   * Expone la búsqueda de un único usuario mediante su identificador numérico.
+   * Valida que el ID sea un número válido antes de procesar la consulta.
    */
   @Get('user/:id')
   findOne(@Param('id', ParseIntPipe) id: number) {
@@ -38,11 +44,15 @@ export class PracticeController {
   }
 
   // ==========================================
-  // ENDPOINTS NIVEL 2 - FILTROS WHERE
+  // NIVEL 2: FILTRADO CON WHERE
+  // Sinopsis: Uso de la cláusula where para segmentar resultados según criterios específicos.
+  // Objetivos: Dominar operadores de comparación (igualdad, desigualad, rangos) y búsqueda de texto.
+  // Métodos a enfocar: equals, gt, lt, contains, startsWith, endsWith, in
   // ==========================================
 
   /**
    * 2.1 Filtro simple - Usuarios activos
+   * Endpoint para listar usuarios filtrados por su estado de actividad.
    */
   @Get('active')
   findActiveUsers() {
@@ -51,6 +61,7 @@ export class PracticeController {
 
   /**
    * 2.2 Buscar por email
+   * Endpoint para localizar un único usuario mediante su correo electrónico.
    */
   @Get('email/:email')
   findByEmail(@Param('email') email: string) {
@@ -59,6 +70,7 @@ export class PracticeController {
 
   /**
    * 2.3 Mayor que (gt)
+   * Endpoint para filtrar usuarios que superan una edad determinada.
    */
   @Get('older-than/:age')
   findUsersOlderThan(@Param('age', ParseIntPipe) age: number) {
@@ -99,6 +111,7 @@ export class PracticeController {
 
   /**
    * 2.8 Valores NULL
+   * Endpoint para encontrar usuarios que no tienen una edad registrada.
    */
   @Get('without-age')
   findUsersWithoutAge() {
@@ -117,10 +130,19 @@ export class PracticeController {
    * 2.10 En lista (in)
    */
   @Get('by-ages')
-  findUsersByAges(@Query('ages') ages: string) {
-    // Convertir string "25,30,35" a array de números
-    const agesArray = ages.split(',').map((age) => parseInt(age, 10));
-    return this.practiceService.findUsersByAges(agesArray);
+  // findUsersByAges(@Query('ages') ages: string) {
+  //   // Convertir string "25,30,35" a array de números
+  //   const agesArray = ages.split(',').map((age) => parseInt(age, 10));
+  //   return this.practiceService.findUsersByAges(agesArray);
+  // }
+
+  // Misma logica pero con ParseArrayPipe
+  // @Get('by-ages')
+  findUsersByAges(
+    @Query('ages', new ParseArrayPipe({ items: Number, separator: ',' }))
+    ages: number[], // <--- Ya llega como array de números
+  ) {
+    return this.practiceService.findUsersByAges(ages);
   }
 
   /**
@@ -134,6 +156,7 @@ export class PracticeController {
 
   /**
    * 2.12 Contiene texto (contains)
+   * Endpoint para búsqueda parcial de nombres.
    */
   @Get('name-contains/:term')
   findUsersByNameContains(@Param('term') term: string) {
@@ -158,6 +181,7 @@ export class PracticeController {
 
   /**
    * 2.15 Rango de edades
+   * Endpoint para filtrar usuarios dentro de un intervalo de edades.
    */
   @Get('age-range')
   findUsersByAgeRange(
@@ -175,14 +199,38 @@ export class PracticeController {
     return this.practiceService.findUsersCreatedInLastDays(days);
   }
 
+  /**
+   * 2.17 Rango de fechas
+   */
+  @Get('date-range')
+  findUsersByDateRange(
+    @Query('start') start: string,
+    @Query('end') end: string,
+  ) {
+    const startDate = new Date(start);
+    const endDate = new Date(end);
+    return this.practiceService.findUsersByDateRange(startDate, endDate);
+  }
+
+  /**
+   * 2.18 Estadísticas de usuario
+   */
+  @Get('stats/user-summary')
+  findUserStats() {
+    return this.practiceService.findUserStats();
+  }
+
   // ==========================================
-  // ENDPOINTS NIVEL 3 - OPERADORES LÓGICOS
+  // NIVEL 3: OPERADORES LÓGICOS
+  // Sinopsis: Construcción de filtros avanzados mediante la combinación de múltiples condiciones.
+  // Objetivos: Implementar lógica booleana compleja (AND, OR, NOT) y anidamiento de condiciones.
+  // Métodos a enfocar: AND, OR, NOT
   // ==========================================
 
   /**
    * 3.1 AND implícito
-   * Múltiples campos en where = AND automático
-   * Usuarios activos mayores de 30 años
+   * Endpoint que demuestra el comportamiento predeterminado de intersección
+   * al definir múltiples criterios de filtrado.
    */
   @Get('active-older-30')
   findActiveUsersOlderThan30() {
@@ -190,8 +238,17 @@ export class PracticeController {
   }
 
   /**
+   * 3.2 AND explícito
+   * Endpoint que utiliza el operador AND de forma manual para agrupar condiciones.
+   */
+  @Get('active-older-explicit')
+  findActiveUsersOlderThan30Explicit() {
+    return this.practiceService.findActiveUsersOlderThan30Explicit();
+  }
+
+  /**
    * 3.3 OR - Al menos una condición debe cumplirse
-   * Usuarios menores de 25 O mayores de 40
+   * Endpoint para filtrar registros por la unión de dos o más criterios.
    */
   @Get('young-or-old')
   findUsersYoungOrOld() {
@@ -322,11 +379,15 @@ export class PracticeController {
   }
 
   // ==========================================
-  // NIVEL 4 - ORDENAMIENTO
+  // NIVEL 4: ORDENAMIENTO
+  // Sinopsis: Organización de los resultados de la consulta de forma ascendente o descendente.
+  // Objetivos: Ordenar por uno o varios campos; gestionar el ordenamiento de valores nulos.
+  // Métodos a enfocar: orderBy
   // ==========================================
 
   /**
    * 4.1 Ordenar por edad ascendente
+   * Endpoint que expone la clasificación numérica básica.
    */
   @Get('ordered/age-asc')
   findAllOrderedByAgeAsc() {
@@ -375,6 +436,7 @@ export class PracticeController {
 
   /**
    * 4.7 Ordenamiento múltiple complejo
+   * Endpoint para demostrar la precedencia en ordenamientos de 3 o más campos.
    */
   @Get('ordered/multiple')
   findAllOrderedMultiple() {
@@ -390,6 +452,23 @@ export class PracticeController {
   }
 
   /**
+   * 4.9 Ordenamiento con múltiples filtros
+   */
+  @Get('ordered/filtered-asc')
+  findFilteredAndOrdered() {
+    return this.practiceService.findFilteredAndOrdered();
+  }
+
+  /**
+   * 4.10 Manejar valores NULL en ordenamiento
+   * Endpoint que ilustra cómo Prisma prioriza los nulos en la ordenación.
+   */
+  @Get('ordered/age-nulls-last')
+  findAllOrderedByAgeNullsLast() {
+    return this.practiceService.findAllOrderedByAgeNullsLast();
+  }
+
+  /**
    * 4.11 Ordenamiento dinámico
    */
   @Get('ordered/dynamic')
@@ -400,12 +479,24 @@ export class PracticeController {
     return this.practiceService.findAllWithDynamicOrder(field, direction);
   }
 
+  /**
+   * 4.12 Ordenamiento con selección de campos
+   */
+  @Get('ordered/names-only')
+  findNamesOrderedByAge() {
+    return this.practiceService.findNamesOrderedByAge();
+  }
+
   // ==========================================
-  // NIVEL 5 - PAGINACIÓN
+  // NIVEL 5: PAGINACIÓN
+  // Sinopsis: Segmentación de conjuntos de datos para mejorar el rendimiento y la experiencia de usuario.
+  // Objetivos: Implementar paginación basada en desplazamiento (skip/take) y entender su funcionamiento.
+  // Métodos a enfocar: skip, take, cursor
   // ==========================================
 
   /**
-   * 5.1 Primeros 5 usuarios (take)
+   * 5.1 Limitar resultados (take)
+   * Endpoint que restringe la cantidad de registros devueltos.
    */
   @Get('paginated/first-5')
   findFirst5Users() {
@@ -413,11 +504,21 @@ export class PracticeController {
   }
 
   /**
-   * 5.2 Saltar primeros 10 usuarios (skip)
+   * 5.2 Saltar registros (skip)
+   * Endpoint que omite los primeros N registros de la tabla.
    */
   @Get('paginated/skip-10')
   findUsersSkipping10() {
     return this.practiceService.findUsersSkipping10();
+  }
+
+  /**
+   * 5.3 Paginación básica (skip + take)
+   * Endpoint que combina salto y límite para devolver una página específica.
+   */
+  @Get('paginated/page-2')
+  findUsersPage2() {
+    return this.practiceService.findUsersPage2();
   }
 
   /**
@@ -536,11 +637,15 @@ export class PracticeController {
   }
 
   // ==========================================
-  // NIVEL 6 - AGREGACIONES
+  // NIVEL 6: AGREGACIONES Y AGRUPACIÓN
+  // Sinopsis: Obtención de información estadística y resumen de datos mediante agrupamiento.
+  // Objetivos: Realizar cálculos matemáticos (SUM, AVG, COUNT) y filtrar grupos con having.
+  // Métodos a enfocar: aggregate(), count(), groupBy(), having
   // ==========================================
 
   /**
    * 6.1 Contar todos los usuarios
+   * Endpoint que expone el volumen total de registros en la tabla.
    */
   @Get('stats/count-all')
   countAllUsers() {
@@ -573,6 +678,7 @@ export class PracticeController {
 
   /**
    * 6.5 Edad promedio
+   * Endpoint para obtener el promedio aritmético de la edad de los usuarios.
    */
   @Get('stats/average-age')
   getAverageAge() {
@@ -604,7 +710,8 @@ export class PracticeController {
   }
 
   /**
-   * 6.9 Estadísticas completas de edad
+   * 6.9 Aggregate múltiple
+   * Endpoint que devuelve un reporte completo de métricas de edad en una sola respuesta.
    */
   @Get('stats/age-stats')
   getUserAgeStats() {
@@ -633,6 +740,24 @@ export class PracticeController {
   @Get('stats/group-stats')
   getUserStatsGroupedByActive() {
     return this.practiceService.getUserStatsGroupedByActive();
+  }
+
+  /**
+   * 6.13 GroupBy con having (filtro después de agrupar)
+   * Endpoint que filtra grupos basándose en agregaciones calculadas.
+   */
+  @Get('group/active-more-than-5')
+  getActiveGroupsWithMoreThan5() {
+    return this.practiceService.getActiveGroupsWithMoreThan5();
+  }
+
+  /**
+   * 6.14 GroupBy con where y having
+   * Endpoint que combina filtrado previo a la agrupación y posterior a ella.
+   */
+  @Get('group/age-filtered')
+  getAgeGroupsFiltered() {
+    return this.practiceService.getAgeGroupsFiltered();
   }
 
   /**
@@ -670,11 +795,15 @@ export class PracticeController {
   // AGREGAR AL FINAL DE practice.controller.ts (después del NIVEL 6)
 
   // ==========================================
-  // NIVEL 7 - RELACIONES CON INCLUDE
+  // NIVEL 7: RELACIONES E INTEGRIDAD
+  // Sinopsis: Carga de modelos relacionados y gestión de vínculos entre tablas.
+  // Objetivos: Dominar la carga de relaciones (1:1, 1:n, n:m) de forma plana y anidada.
+  // Métodos a enfocar: include
   // ==========================================
 
   /**
-   * 7.1 Usuarios con sus perfiles (one-to-one)
+   * 7.1 Include básico - ONE-TO-ONE
+   * Endpoint que demuestra la recuperación de perfiles secundarios junto al usuario principal.
    */
   @Get('relations/users-with-profile')
   findUsersWithProfile() {
@@ -706,7 +835,8 @@ export class PracticeController {
   }
 
   /**
-   * 7.5 Usuario con posts y comentarios (nested)
+   * 7.5 Include anidado múltiple nivel
+   * Endpoint para navegar a través de múltiples capas de datos relacionados.
    */
   @Get('relations/users-nested')
   findUsersWithPostsAndComments() {
@@ -794,11 +924,16 @@ export class PracticeController {
   }
 
   // ==========================================
-  // NIVEL 8 - RELACIONES CON SELECT
+  // NIVEL 8: SELECCIÓN Y PROYECCIÓN
+  // Sinopsis: Optimización de la transferencia de datos mediante la selección de campos.
+  // Objetivos: Diferenciar entre include (añadir) y select (reemplazar); proyectar datos de relaciones.
+  // Métodos a enfocar: select
   // ==========================================
 
   /**
-   * 8.1 Usuarios con campos específicos y perfil
+   * 8.1 Select básico con relación
+   * Endpoint que demuestra cómo recuperar solo los campos necesarios del usuario
+   * junto a su modelo relacionado.
    */
   @Get('select/users-with-profile')
   findUsersSelectWithProfile() {
@@ -830,7 +965,8 @@ export class PracticeController {
   }
 
   /**
-   * 8.5 Usuarios con posts publicados (select)
+   * 8.5 Select con filtros en relación
+   * Endpoint que ilustra la proyección selectiva combinada con condicionales en las relaciones.
    */
   @Get('select/users-published-posts')
   findUsersWithPublishedPostsSelect() {
@@ -878,13 +1014,15 @@ export class PracticeController {
   }
 
   // ==========================================
-  // NIVEL 9 - CREAR CON RELACIONES
+  // NIVEL 9: ESCRITURAS RELACIONADAS
+  // Sinopsis: Creación y vinculación de múltiples registros en una sola transacción.
+  // Objetivos: Realizar inserciones anidadas (nested create) y vincular registros existentes (connect).
+  // Métodos a enfocar: create, connect, connectOrCreate
   // ==========================================
 
   /**
-   * 9.1 Crear usuario con perfil
-   * POST /practice/create/user-with-profile
-   * Body: { email, name, bio, avatar? }
+   * 9.1 Crear usuario con perfil (nested create)
+   * Endpoint que realiza una inserción atómica de dos entidades vinculadas.
    */
   @Post('create/user-with-profile')
   createUserWithProfile(
@@ -965,13 +1103,15 @@ export class PracticeController {
   }
 
   // ==========================================
-  // NIVEL 10 - ACTUALIZAR CON RELACIONES
+  // NIVEL 10: ACTUALIZACIONES RELACIONADAS
+  // Sinopsis: Modificación de registros vinculados y mantenimiento de la integridad referencial.
+  // Objetivos: Gestionar el ciclo de vida de las relaciones (crear, actualizar, desconectar y sincronizar).
+  // Métodos a enfocar: update, upsert, connect, disconnect, deleteMany
   // ==========================================
 
   /**
-   * 10.1 Agregar perfil a usuario
-   * PATCH /practice/update/user/:id/add-profile
-   * Body: { bio, avatar? }
+   * 10.1 Agregar perfil a usuario existente (create)
+   * Endpoint para vincular un perfil nuevo a un usuario que ya existe.
    */
   @Patch('update/user/:id/add-profile')
   addProfileToUser(
@@ -995,9 +1135,8 @@ export class PracticeController {
   }
 
   /**
-   * 10.3 Upsert perfil (crear o actualizar)
-   * PUT /practice/update/user/:id/profile
-   * Body: { bio, avatar? }
+   * 10.3 Upsert en relación (crear o actualizar)
+   * Endpoint de idempotencia que asegura la existencia de un perfil para el usuario.
    */
   @Put('update/user/:id/profile')
   upsertUserProfile(
@@ -1065,5 +1204,270 @@ export class PracticeController {
   @Post('update/post/:id/increment-views')
   incrementPostViews(@Param('id', ParseIntPipe) postId: number) {
     return this.practiceService.incrementPostViews(postId);
+  }
+
+  // ==========================================
+  // NIVEL 11: FILTRADO POR RELACIONES (RELATIONAL FILTERS)
+  // Sinopsis: Segmentación de datos basada en propiedades de sus modelos asociados.
+  // Objetivos: Filtrar registros utilizando cuantificadores (some, every, none) y atravesar capas.
+  // Métodos a enfocar: some, every, none, is, isNot
+  // ==========================================
+
+  /**
+   * 11.1 Usuarios que tienen posts
+   */
+  @Get('filter/users-with-posts')
+  findUsersWithAnyPost() {
+    return this.practiceService.findUsersWithAnyPost();
+  }
+
+  /**
+   * 11.2 Usuarios sin posts
+   */
+  @Get('filter/users-without-posts')
+  findUsersWithoutPosts() {
+    return this.practiceService.findUsersWithoutPosts();
+  }
+
+  /**
+   * 11.3 Usuarios con al menos un post publicado
+   */
+  @Get('filter/users-with-published-post')
+  findUsersWithPublishedPost() {
+    return this.practiceService.findUsersWithPublishedPost();
+  }
+
+  /**
+   * 11.4 Usuarios con posts populares (>200 views)
+   */
+  @Get('filter/users-with-popular-posts')
+  findUsersWithPopularPosts() {
+    return this.practiceService.findUsersWithPopularPosts();
+  }
+
+  /**
+   * 11.5 Usuarios donde TODOS sus posts están publicados
+   */
+  @Get('filter/users-all-posts-published')
+  findUsersWithAllPostsPublished() {
+    return this.practiceService.findUsersWithAllPostsPublished();
+  }
+
+  /**
+   * 11.6 Posts que tienen comentarios
+   */
+  @Get('filter/posts-with-comments')
+  findPostsHavingComments() {
+    return this.practiceService.findPostsHavingComments();
+  }
+
+  /**
+   * 11.7 Posts sin comentarios
+   */
+  @Get('filter/posts-without-comments')
+  findPostsWithoutCommentsList() {
+    return this.practiceService.findPostsWithoutCommentsList();
+  }
+
+  /**
+   * 11.8 Usuarios con posts en categoría específica
+   */
+  @Get('filter/users-by-category/:categoryId')
+  findUsersByCategory(@Param('categoryId', ParseIntPipe) categoryId: number) {
+    return this.practiceService.findUsersByCategory(categoryId);
+  }
+
+  /**
+   * 11.9 Posts de autores activos
+   */
+  @Get('filter/posts-from-active-authors')
+  findPostsFromActiveAuthors() {
+    return this.practiceService.findPostsFromActiveAuthors();
+  }
+
+  /**
+   * 11.10 Usuarios con perfil Y posts publicados
+   */
+  @Get('filter/users-profile-and-posts')
+  findUsersWithProfileAndPublishedPosts() {
+    return this.practiceService.findUsersWithProfileAndPublishedPosts();
+  }
+
+  /**
+   * 11.11 Posts con comentarios de autor específico
+   */
+  @Get('filter/posts-with-comments-from/:authorName')
+  findPostsWithCommentsFromAuthor(@Param('authorName') authorName: string) {
+    return this.practiceService.findPostsWithCommentsFromAuthor(authorName);
+  }
+
+  /**
+   * 11.12 Usuarios activos con posts recientes
+   */
+  @Get('filter/active-users-recent-posts/:days')
+  findActiveUsersWithRecentPosts(@Param('days', ParseIntPipe) days: number) {
+    return this.practiceService.findActiveUsersWithRecentPosts(days);
+  }
+
+  /**
+   * 11.13 Posts con múltiples categorías
+   */
+  @Get('filter/posts-multiple-categories/:min')
+  findPostsWithMultipleCategories(@Param('min', ParseIntPipe) min: number) {
+    return this.practiceService.findPostsWithMultipleCategories(min);
+  }
+
+  /**
+   * 11.14 Usuarios sin perfil pero con posts
+   */
+  @Get('filter/users-no-profile-with-posts')
+  findUsersWithoutProfileButWithPosts() {
+    return this.practiceService.findUsersWithoutProfileButWithPosts();
+  }
+
+  /**
+   * 11.15 Posts populares de usuarios activos en categoría
+   */
+  @Get('filter/popular-posts')
+  findPopularPostsFromActiveUsersInCategory(
+    @Query('categoryId', ParseIntPipe) categoryId: number,
+    @Query('minViews', ParseIntPipe) minViews: number,
+  ) {
+    return this.practiceService.findPopularPostsFromActiveUsersInCategory(
+      categoryId,
+      minViews,
+    );
+  }
+
+  /**
+   * 11.16 Categorías con posts publicados
+   */
+  @Get('filter/categories-with-published-posts')
+  findCategoriesWithPublishedPosts() {
+    return this.practiceService.findCategoriesWithPublishedPosts();
+  }
+
+  /**
+   * 11.17 Usuarios con posts sin comentarios
+   */
+  @Get('filter/users-posts-no-comments')
+  findUsersWithPostsWithoutComments() {
+    return this.practiceService.findUsersWithPostsWithoutComments();
+  }
+
+  /**
+   * 11.18 Usuarios engaged (con actividad)
+   */
+  @Get('filter/engaged-users')
+  findEngagedUsers(
+    @Query('minPosts') minPosts?: string,
+    @Query('minViews') minViews?: string,
+    @Query('days') days?: string,
+  ) {
+    const params: any = {};
+    if (minPosts) params.minPosts = parseInt(minPosts, 10);
+    if (minViews) params.minViews = parseInt(minViews, 10);
+    if (days) params.days = parseInt(days, 10);
+
+    return this.practiceService.findEngagedUsers(params);
+  }
+
+  // ==========================================
+  // NIVEL 12: CONSULTAS AVANZADAS Y DASHBOARDS
+  // Sinopsis: Orquestación de múltiples técnicas para resolver requerimientos de negocio complejos.
+  // Objetivos: Combinar agregaciones, proyecciones y filtros; optimizar con Promise.all().
+  // Métodos a enfocar: Promise.all(), aggregate(), select, include
+  // ==========================================
+
+  /**
+   * 12.1 Búsqueda full-text
+   */
+  @Get('advanced/search/:term')
+  fullTextSearch(@Param('term') searchTerm: string) {
+    return this.practiceService.fullTextSearch(searchTerm);
+  }
+
+  /**
+   * 12.2 Usuarios con estadísticas de posts
+   */
+  @Get('advanced/users-with-stats')
+  getUsersWithPostStats() {
+    return this.practiceService.getUsersWithPostStats();
+  }
+
+  /**
+   * 12.3 Top autores por views
+   */
+  @Get('advanced/top-authors')
+  getTopAuthorsByViews(@Query('limit', ParseIntPipe) limit: number = 10) {
+    return this.practiceService.getTopAuthorsByViews(limit);
+  }
+
+  /**
+   * 12.4 Posts relacionados
+   */
+  @Get('advanced/related-posts/:postId')
+  findRelatedPosts(
+    @Param('postId', ParseIntPipe) postId: number,
+    @Query('limit', ParseIntPipe) limit: number = 5,
+  ) {
+    return this.practiceService.findRelatedPosts(postId, limit);
+  }
+
+  /**
+   * 12.5 Feed de actividad
+   */
+  @Get('advanced/activity-feed')
+  getActivityFeed(
+    @Query('days', ParseIntPipe) days: number = 7,
+    @Query('limit', ParseIntPipe) limit: number = 20,
+  ) {
+    return this.practiceService.getActivityFeed(days, limit);
+  }
+
+  /**
+   * 12.6 Dashboard de categorías
+   */
+  @Get('advanced/category-dashboard')
+  getCategoryDashboard() {
+    return this.practiceService.getCategoryDashboard();
+  }
+
+  /**
+   * 12.7 Análisis de engagement
+   */
+  @Get('advanced/engagement-analysis')
+  getEngagementAnalysis() {
+    return this.practiceService.getEngagementAnalysis();
+  }
+
+  /**
+   * 12.8 Usuarios similares
+   */
+  @Get('advanced/similar-users/:userId')
+  findSimilarUsers(
+    @Param('userId', ParseIntPipe) userId: number,
+    @Query('limit', ParseIntPipe) limit: number = 5,
+  ) {
+    return this.practiceService.findSimilarUsers(userId, limit);
+  }
+
+  /**
+   * 12.9 Reporte completo de usuario
+   */
+  @Get('advanced/user-report/:userId')
+  getUserReport(@Param('userId', ParseIntPipe) userId: number) {
+    return this.practiceService.getUserReport(userId);
+  }
+
+  /**
+   * 12.10 Posts trending
+   */
+  @Get('advanced/trending-posts')
+  getTrendingPosts(
+    @Query('days', ParseIntPipe) days: number = 7,
+    @Query('limit', ParseIntPipe) limit: number = 10,
+  ) {
+    return this.practiceService.getTrendingPosts(days, limit);
   }
 }

@@ -9,18 +9,24 @@ export class PracticeService {
 
   // ==========================================
   // NIVEL 1: CONSULTAS BÁSICAS
+  // Sinopsis: Introducción a la recuperación de datos elemental desde una única tabla.
+  // Objetivos: Comprender la diferencia entre búsqueda única y múltiple; manejar resultados nulos.
+  // Métodos a enfocar: findMany(), findUnique(), findFirst()
   // ==========================================
 
   /**
-   * Obtener todos los usuarios
-   * Sin async porque solo retornamos la promesa directamente
+   * 1.1 Obtener todos los usuarios
+   * Recupera la lista completa de registros de la tabla 'User'.
+   * Útil para listados genéricos donde no se requiere segmentación inicial.
    */
   findAll() {
     return this.prisma.user.findMany();
   }
 
   /**
-   * 1.1 Buscar por ID (findUnique)
+   * 1.2 Buscar por ID (findUnique)
+   * Localiza un registro único utilizando un campo marcado como @unique o @id.
+   * Es la forma más eficiente de recuperar un registro específico sin ambigüedades.
    */
   findOne(id: number) {
     return this.prisma.user.findUnique({
@@ -30,10 +36,14 @@ export class PracticeService {
 
   // ==========================================
   // NIVEL 2: FILTRADO CON WHERE
+  // Sinopsis: Uso de la cláusula where para segmentar resultados según criterios específicos.
+  // Objetivos: Dominar operadores de comparación (igualdad, desigualad, rangos) y búsqueda de texto.
+  // Métodos a enfocar: equals, gt, lt, contains, startsWith, endsWith, in
   // ==========================================
 
   /**
    * 2.1 Filtro simple - Usuarios activos
+   * Ejemplo básico de filtrado por un campo booleano directo.
    */
   findActiveUsers() {
     return this.prisma.user.findMany({
@@ -45,6 +55,7 @@ export class PracticeService {
 
   /**
    * 2.2 Buscar por email
+   * Búsqueda por un campo con restricción @unique.
    */
   findByEmail(email: string) {
     return this.prisma.user.findUnique({
@@ -54,6 +65,7 @@ export class PracticeService {
 
   /**
    * 2.3 Mayor que (gt)
+   * Filtra registros cuyo valor en el campo es estrictamente superior al dado.
    */
   findUsersOlderThan(age: number) {
     return this.prisma.user.findMany({
@@ -109,6 +121,7 @@ export class PracticeService {
 
   /**
    * 2.8 Valores NULL
+   * Identifica registros que carecen de valor en un campo opcional.
    */
   findUsersWithoutAge() {
     return this.prisma.user.findMany({
@@ -151,12 +164,9 @@ export class PracticeService {
     });
   }
 
-  // ==========================================
-  // OPERADORES DE TEXTO
-  // ==========================================
-
   /**
    * 2.12 Contiene texto (contains)
+   * Búsqueda parcial de texto (Similar a LIKE %term% en SQL).
    */
   findUsersByNameContains(searchTerm: string) {
     return this.prisma.user.findMany({
@@ -188,12 +198,9 @@ export class PracticeService {
     });
   }
 
-  // ==========================================
-  // OPERADORES DE RANGO
-  // ==========================================
-
   /**
    * 2.15 Rango de edades
+   * Combina gte y lte para encontrar valores dentro de un intervalo numérico.
    */
   findUsersByAgeRange(minAge: number, maxAge: number) {
     return this.prisma.user.findMany({
@@ -254,6 +261,7 @@ export class PracticeService {
   }
 
   /**
+   * 2.18 Estadísticas de usuario
    * Otro ejemplo donde async es necesario
    * porque hacemos múltiples operaciones
    */
@@ -270,13 +278,16 @@ export class PracticeService {
   }
 
   // ==========================================
-  // NIVEL 3: OPERADORES LÓGICOS (AND, OR, NOT)
+  // NIVEL 3: OPERADORES LÓGICOS
+  // Sinopsis: Construcción de filtros avanzados mediante la combinación de múltiples condiciones.
+  // Objetivos: Implementar lógica booleana compleja (AND, OR, NOT) y anidamiento de condiciones.
+  // Métodos a enfocar: AND, OR, NOT
   // ==========================================
 
   /**
    * 3.1 AND implícito
-   * Múltiples campos en where = AND automático
-   * Usuarios activos mayores de 30 años
+   * En Prisma, definir múltiples campos dentro de un objeto 'where' aplica
+   * automáticamente una relación de intersección (AND).
    */
   findActiveUsersOlderThan30() {
     return this.prisma.user.findMany({
@@ -289,7 +300,8 @@ export class PracticeService {
 
   /**
    * 3.2 AND explícito
-   * Mismo resultado, pero usando AND explícito
+   * Útil cuando se necesita repetir el mismo campo o para mayor claridad
+   * en consultas extremadamente complejas.
    */
   findActiveUsersOlderThan30Explicit() {
     return this.prisma.user.findMany({
@@ -313,7 +325,8 @@ export class PracticeService {
 
   /**
    * 3.4 OR con múltiples campos
-   * Usuarios activos O con edad mayor a 50
+   * Búsqueda por unión de conjuntos. Trae registros que cumplan cualquiera
+   * de las condiciones, incluso si afectan a distintas columnas.
    */
   findActiveOrSenior() {
     return this.prisma.user.findMany({
@@ -325,7 +338,8 @@ export class PracticeService {
 
   /**
    * 3.5 NOT - Negación de condiciones
-   * Usuarios que NO están activos
+   * Excluye registros que cumplen con el criterio definido.
+   * Equivalente a la cláusula NOT en SQL.
    */
   findInactiveUsers() {
     return this.prisma.user.findMany({
@@ -370,7 +384,8 @@ export class PracticeService {
 
   /**
    * 3.8 Combinación compleja: AND + OR + NOT
-   * Usuarios activos, con edad entre 20 y 50, pero NO llamados "Admin"
+   * Demuestra el anidamiento profundo de lógica booleana para consultas
+   * de alta especificidad.
    */
   findComplexCombination() {
     return this.prisma.user.findMany({
@@ -499,13 +514,15 @@ export class PracticeService {
   }
 
   // ==========================================
-  // NIVEL 4: ORDENAMIENTO (ORDER BY)
+  // NIVEL 4: ORDENAMIENTO
+  // Sinopsis: Organización de los resultados de la consulta de forma ascendente o descendente.
+  // Objetivos: Ordenar por uno o varios campos; gestionar el ordenamiento de valores nulos.
+  // Métodos a enfocar: orderBy
   // ==========================================
 
   /**
    * 4.1 Ordenar por un campo - Ascendente
-   * Usuarios ordenados por edad de menor a mayor
-   * SQL: SELECT * FROM User ORDER BY age ASC;
+   * Organiza los registros de menor a mayor valor en el campo especificado.
    */
   findAllOrderedByAgeAsc() {
     return this.prisma.user.findMany({
@@ -542,7 +559,7 @@ export class PracticeService {
 
   /**
    * 4.4 Ordenar por fecha de creación (más recientes primero)
-   * SQL: SELECT * FROM User ORDER BY createdAt DESC;
+   * Clasifica por marcas temporales de forma descendente.
    */
   findAllOrderedByNewest() {
     return this.prisma.user.findMany({
@@ -566,8 +583,8 @@ export class PracticeService {
 
   /**
    * 4.6 Ordenamiento múltiple (varios campos)
-   * Primero por estado activo, luego por edad
-   * SQL: SELECT * FROM User ORDER BY isActive DESC, age ASC;
+   * Permite definir una jerarquía de ordenamiento; si hay empates en el primer
+   * criterio, se utiliza el segundo.
    */
   findAllOrderedByActiveAndAge() {
     return this.prisma.user.findMany({
@@ -622,8 +639,7 @@ export class PracticeService {
 
   /**
    * 4.10 Manejar valores NULL en ordenamiento
-   * Los NULL aparecerán al final en orden ascendente
-   * y al principio en orden descendente
+   * Prisma coloca los NULL al final por defecto en orden ascendente (NULLS LAST).
    */
   findAllOrderedByAgeNullsLast() {
     return this.prisma.user.findMany({
@@ -666,13 +682,16 @@ export class PracticeService {
   }
 
   // ==========================================
-  // NIVEL 5: PAGINACIÓN (SKIP Y TAKE)
+  // NIVEL 5: PAGINACIÓN
+  // Sinopsis: Segmentación de conjuntos de datos para mejorar el rendimiento y la experiencia de usuario.
+  // Objetivos: Implementar paginación basada en desplazamiento (skip/take) y entender su funcionamiento.
+  // Métodos a enfocar: skip, take, cursor
   // ==========================================
 
   /**
    * 5.1 Limitar resultados (take)
-   * Obtener solo los primeros N usuarios
-   * SQL: SELECT * FROM User LIMIT 5;
+   * Restringe el número de registros devueltos por la consulta.
+   * Es el equivalente a LIMIT en SQL.
    */
   findFirst5Users() {
     return this.prisma.user.findMany({
@@ -693,8 +712,8 @@ export class PracticeService {
 
   /**
    * 5.3 Paginación básica (skip + take)
-   * Saltar 5 y tomar 10 (página 2 de 10 elementos)
-   * SQL: SELECT * FROM User LIMIT 10 OFFSET 5;
+   * Combina el salto de registros con el límite para obtener una 'ventana' específica
+   * de datos (clásico enfoque de página N).
    */
   findUsersPage2() {
     return this.prisma.user.findMany({
@@ -718,7 +737,8 @@ export class PracticeService {
 
   /**
    * 5.5 Paginación con ordenamiento
-   * Página 2 de usuarios ordenados por edad
+   * Es crucial ordenar los datos al paginar para garantizar resultados deterministas
+   * entre solicitudes.
    */
   findUsersByPageOrdered(page: number, pageSize: number) {
     const skip = (page - 1) * pageSize;
@@ -921,12 +941,15 @@ export class PracticeService {
   }
 
   // ==========================================
-  // NIVEL 6: AGREGACIONES
+  // NIVEL 6: AGREGACIONES Y AGRUPACIÓN
+  // Sinopsis: Obtención de información estadística y resumen de datos mediante agrupamiento.
+  // Objetivos: Realizar cálculos matemáticos (SUM, AVG, COUNT) y filtrar grupos con having.
+  // Métodos a enfocar: aggregate(), count(), groupBy(), having
   // ==========================================
 
   /**
    * 6.1 Contar todos los usuarios
-   * SQL: SELECT COUNT(*) FROM User;
+   * Operación básica para obtener el volumen total de la tabla.
    */
   countAllUsers() {
     return this.prisma.user.count();
@@ -971,9 +994,8 @@ export class PracticeService {
   }
 
   /**
-   * 6.5 Aggregate básico - Promedio
-   * Edad promedio de todos los usuarios
-   * SQL: SELECT AVG(age) FROM User;
+   * 6.5 Aggregate - Promedio
+   * Calcula el valor medio de un campo numérico.
    */
   async getAverageAge() {
     const result = await this.prisma.user.aggregate({
@@ -1028,8 +1050,7 @@ export class PracticeService {
 
   /**
    * 6.9 Aggregate múltiple
-   * Obtener varias estadísticas a la vez
-   * SQL: SELECT COUNT(*), AVG(age), MIN(age), MAX(age) FROM User;
+   * Ejecuta varias funciones acumuladoras en una sola petición al servidor de base de datos.
    */
   async getUserAgeStats() {
     const result = await this.prisma.user.aggregate({
@@ -1100,8 +1121,7 @@ export class PracticeService {
 
   /**
    * 6.13 GroupBy con having (filtro después de agrupar)
-   * Grupos con más de 5 usuarios
-   * SQL: SELECT isActive, COUNT(*) FROM User GROUP BY isActive HAVING COUNT(*) > 5;
+   * Permite descartar grupos enteros basándose en una agregación (ej: 'solo grupos con > 5 miembros').
    */
   async getActiveGroupsWithMoreThan5() {
     return this.prisma.user.groupBy({
@@ -1259,12 +1279,15 @@ export class PracticeService {
   // AGREGAR AL FINAL DE practice.service.ts (después del NIVEL 6)
 
   // ==========================================
-  // NIVEL 7: RELACIONES - INCLUDE
+  // NIVEL 7: RELACIONES E INTEGRIDAD
+  // Sinopsis: Carga de modelos relacionados y gestión de vínculos entre tablas.
+  // Objetivos: Dominar la carga de relaciones (1:1, 1:n, n:m) de forma plana y anidada.
+  // Métodos a enfocar: include
   // ==========================================
 
   /**
    * 7.1 Include básico - ONE-TO-ONE
-   * Obtener usuarios con sus perfiles
+   * Carga la relación lateral con la tabla Profile. Útil para entidades de extensión.
    */
   findUsersWithProfile() {
     return this.prisma.user.findMany({
@@ -1313,7 +1336,7 @@ export class PracticeService {
 
   /**
    * 7.5 Include anidado múltiple nivel
-   * Usuario -> Posts -> Comentarios
+   * Permite navegar profundamente por el grafo de relaciones (User -> Post -> Comment).
    */
   findUsersWithPostsAndComments() {
     return this.prisma.user.findMany({
@@ -1502,12 +1525,16 @@ export class PracticeService {
   }
 
   // ==========================================
-  // NIVEL 8: RELACIONES - SELECT
+  // NIVEL 8: SELECCIÓN Y PROYECCIÓN
+  // Sinopsis: Optimización de la transferencia de datos mediante la selección de campos.
+  // Objetivos: Diferenciar entre include (añadir) y select (reemplazar); proyectar datos de relaciones.
+  // Métodos a enfocar: select
   // ==========================================
 
   /**
    * 8.1 Select básico con relación
-   * Solo nombre y email del usuario, con su perfil completo
+   * Demuestra cómo elegir campos específicos del modelo principal y el objeto
+   * completo del modelo relacionado.
    */
   findUsersSelectWithProfile() {
     return this.prisma.user.findMany({
@@ -1589,7 +1616,8 @@ export class PracticeService {
 
   /**
    * 8.5 Select con filtros en relación
-   * Usuario con solo posts publicados, mostrando campos específicos
+   * Combina la proyección de campos con la segmentación de los datos relacionados
+   * (ej: solo mostrar posts que cumplan un criterio).
    */
   findUsersWithPublishedPostsSelect() {
     return this.prisma.user.findMany({
@@ -1793,12 +1821,16 @@ export class PracticeService {
   }
 
   // ==========================================
-  // NIVEL 9: CREAR CON RELACIONES
+  // NIVEL 9: ESCRITURAS RELACIONADAS
+  // Sinopsis: Creación y vinculación de múltiples registros en una sola transacción.
+  // Objetivos: Realizar inserciones anidadas (nested create) y vincular registros existentes (connect).
+  // Métodos a enfocar: create, connect, connectOrCreate
   // ==========================================
 
   /**
    * 9.1 Crear usuario con perfil (nested create)
-   * Crea User y Profile en una sola operación
+   * Realiza una inserción atómica de un usuario y su perfil asociado. Si falla
+   * una parte, no se crea nada (transaccionalidad integrada).
    */
   createUserWithProfile(data: {
     email: string;
@@ -1941,11 +1973,15 @@ export class PracticeService {
   }
 
   // ==========================================
-  // NIVEL 10: ACTUALIZAR CON RELACIONES
+  // NIVEL 10: ACTUALIZACIONES RELACIONADAS
+  // Sinopsis: Modificación de registros vinculados y mantenimiento de la integridad referencial.
+  // Objetivos: Gestionar el ciclo de vida de las relaciones (crear, actualizar, desconectar y sincronizar).
+  // Métodos a enfocar: update, upsert, connect, disconnect, deleteMany
   // ==========================================
 
   /**
    * 10.1 Agregar perfil a usuario existente (create)
+   * Crea un nuevo perfil y lo vincula automáticamente al usuario proporcionado.
    */
   addProfileToUser(
     userId: number,
@@ -1992,6 +2028,8 @@ export class PracticeService {
 
   /**
    * 10.3 Upsert en relación (crear o actualizar)
+   * Intenta actualizar el perfil si existe, de lo contrario lo crea; garantizando
+   * que la relación esté siempre presente.
    */
   upsertUserProfile(
     userId: number,
@@ -2067,7 +2105,8 @@ export class PracticeService {
   }
 
   /**
-   * 10.6 Eliminar categoría de post (disconnect)
+   * 10.6 Eliminar categoría de post (disconnect/delete)
+   * Rompe el vínculo entre un post y una categoría específica en una relación many-to-many.
    */
   removeCategoryFromPost(postId: number, categoryId: number) {
     return this.prisma.postCategory.deleteMany({
@@ -2120,5 +2159,1003 @@ export class PracticeService {
         },
       },
     });
+  }
+
+  // ==========================================
+  // NIVEL 11: FILTRADO POR RELACIONES (RELATIONAL FILTERS)
+  // Sinopsis: Segmentación de datos basada en propiedades de sus modelos asociados.
+  // Objetivos: Filtrar registros utilizando cuantificadores (some, every, none) y atravesar capas.
+  // Métodos a enfocar: some, every, none, is, isNot
+  // ==========================================
+
+  /**
+   * 11.1 Usuarios que tienen posts (some)
+   * Filtra el modelo principal basándose en la existencia de al menos un registro relacionado.
+   */
+  findUsersWithAnyPost() {
+    return this.prisma.user.findMany({
+      where: {
+        posts: {
+          some: {}, // "some" = al menos uno
+        },
+      },
+    });
+  }
+
+  /**
+   * 11.2 Usuarios que NO tienen posts
+   * Operador "none" para verificar ausencia de relación
+   */
+  findUsersWithoutPosts() {
+    return this.prisma.user.findMany({
+      where: {
+        posts: {
+          none: {}, // "none" = ninguno
+        },
+      },
+    });
+  }
+
+  /**
+   * 11.3 Usuarios con al menos un post publicado
+   * Filtrar por condición en la relación
+   */
+  findUsersWithPublishedPost() {
+    return this.prisma.user.findMany({
+      where: {
+        posts: {
+          some: {
+            published: true,
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 11.4 Usuarios con posts que tienen más de 200 views
+   * Condición numérica en relación
+   */
+  findUsersWithPopularPosts() {
+    return this.prisma.user.findMany({
+      where: {
+        posts: {
+          some: {
+            viewCount: { gt: 200 },
+          },
+        },
+      },
+      include: {
+        posts: {
+          where: {
+            viewCount: { gt: 200 },
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 11.5 Usuarios donde TODOS sus posts están publicados
+   * Operador "every" - todos deben cumplir la condición
+   */
+  findUsersWithAllPostsPublished() {
+    return this.prisma.user.findMany({
+      where: {
+        posts: {
+          every: {
+            published: true,
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 11.6 Posts que tienen comentarios
+   * Filtrar posts basándose en relación anidada
+   */
+  findPostsHavingComments() {
+    return this.prisma.post.findMany({
+      where: {
+        comments: {
+          some: {},
+        },
+      },
+    });
+  }
+
+  /**
+   * 11.7 Posts sin comentarios
+   * Útil para encontrar contenido sin engagement
+   */
+  findPostsWithoutCommentsList() {
+    return this.prisma.post.findMany({
+      where: {
+        comments: {
+          none: {},
+        },
+      },
+    });
+  }
+
+  /**
+   * 11.8 Usuarios con posts en categoría específica
+   * Filtrar por relación many-to-many
+   */
+  findUsersByCategory(categoryId: number) {
+    return this.prisma.user.findMany({
+      where: {
+        posts: {
+          some: {
+            postCategories: {
+              some: {
+                categoryId: categoryId,
+              },
+            },
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 11.9 Posts con autor activo
+   * Filtrar por condición en relación inversa
+   */
+  findPostsFromActiveAuthors() {
+    return this.prisma.post.findMany({
+      where: {
+        author: {
+          isActive: true,
+        },
+      },
+      include: {
+        author: {
+          select: {
+            name: true,
+            email: true,
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 11.10 Usuarios con perfil Y posts publicados
+   * Múltiples condiciones en diferentes relaciones
+   */
+  findUsersWithProfileAndPublishedPosts() {
+    return this.prisma.user.findMany({
+      where: {
+        AND: [
+          {
+            profile: {
+              isNot: null, // Tiene perfil
+            },
+          },
+          {
+            posts: {
+              some: {
+                published: true,
+              },
+            },
+          },
+        ],
+      },
+    });
+  }
+
+  /**
+   * 11.11 Posts con comentarios de autor específico
+   * Filtrar por campo de texto en relación
+   */
+  findPostsWithCommentsFromAuthor(authorName: string) {
+    return this.prisma.post.findMany({
+      where: {
+        comments: {
+          some: {
+            authorName: {
+              contains: authorName,
+            },
+          },
+        },
+      },
+      include: {
+        comments: {
+          where: {
+            authorName: {
+              contains: authorName,
+            },
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 11.12 Usuarios activos con posts recientes
+   * Combinar condiciones del modelo principal y relaciones
+   */
+  findActiveUsersWithRecentPosts(days: number) {
+    const date = new Date();
+    date.setDate(date.getDate() - days);
+
+    return this.prisma.user.findMany({
+      where: {
+        AND: [
+          { isActive: true },
+          {
+            posts: {
+              some: {
+                createdAt: { gte: date },
+              },
+            },
+          },
+        ],
+      },
+    });
+  }
+
+  /**
+   * 11.13 Posts con múltiples categorías
+   * Contar relaciones many-to-many
+   */
+  findPostsWithMultipleCategories(minCategories: number) {
+    return this.prisma.post.findMany({
+      where: {
+        postCategories: {
+          some: {},
+        },
+      },
+      include: {
+        _count: {
+          select: {
+            postCategories: true,
+          },
+        },
+        postCategories: {
+          include: {
+            category: true,
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 11.14 Usuarios sin perfil pero con posts
+   * Combinar "is null" con "some"
+   */
+  findUsersWithoutProfileButWithPosts() {
+    return this.prisma.user.findMany({
+      where: {
+        AND: [
+          {
+            profile: {
+              is: null,
+            },
+          },
+          {
+            posts: {
+              some: {},
+            },
+          },
+        ],
+      },
+    });
+  }
+
+  /**
+   * 11.15 Posts populares de usuarios activos con categoría
+   * Query complejo con múltiples relaciones
+   */
+  findPopularPostsFromActiveUsersInCategory(
+    categoryId: number,
+    minViews: number,
+  ) {
+    return this.prisma.post.findMany({
+      where: {
+        AND: [
+          { viewCount: { gte: minViews } },
+          { published: true },
+          {
+            author: {
+              isActive: true,
+            },
+          },
+          {
+            postCategories: {
+              some: {
+                categoryId: categoryId,
+              },
+            },
+          },
+        ],
+      },
+      include: {
+        author: {
+          select: {
+            name: true,
+            email: true,
+          },
+        },
+        postCategories: {
+          include: {
+            category: true,
+          },
+        },
+        _count: {
+          select: {
+            comments: true,
+          },
+        },
+      },
+      orderBy: {
+        viewCount: 'desc',
+      },
+    });
+  }
+
+  /**
+   * 11.16 Categorías con posts publicados
+   * Filtrar desde el lado opuesto de many-to-many
+   */
+  findCategoriesWithPublishedPosts() {
+    return this.prisma.category.findMany({
+      where: {
+        posts: {
+          some: {
+            post: {
+              published: true,
+            },
+          },
+        },
+      },
+      include: {
+        _count: {
+          select: {
+            posts: true,
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 11.17 Usuarios con posts pero sin comentarios
+   * Negación en relación anidada
+   */
+  findUsersWithPostsWithoutComments() {
+    return this.prisma.user.findMany({
+      where: {
+        posts: {
+          some: {
+            comments: {
+              none: {},
+            },
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 11.18 Búsqueda compleja: usuarios activos con posts populares recientes
+   * Query de ejemplo para dashboard o reportes
+   */
+  async findEngagedUsers(params: {
+    minPosts?: number;
+    minViews?: number;
+    days?: number;
+  }) {
+    const date = new Date();
+    if (params.days) {
+      date.setDate(date.getDate() - params.days);
+    }
+
+    const users = await this.prisma.user.findMany({
+      where: {
+        AND: [
+          { isActive: true },
+          {
+            posts: {
+              some: {
+                AND: [
+                  { published: true },
+                  ...(params.minViews
+                    ? [{ viewCount: { gte: params.minViews } }]
+                    : []),
+                  ...(params.days ? [{ createdAt: { gte: date } }] : []),
+                ],
+              },
+            },
+          },
+        ],
+      },
+      include: {
+        _count: {
+          select: {
+            posts: true,
+          },
+        },
+        posts: {
+          where: {
+            published: true,
+            ...(params.minViews && { viewCount: { gte: params.minViews } }),
+            ...(params.days && { createdAt: { gte: date } }),
+          },
+          select: {
+            id: true,
+            title: true,
+            viewCount: true,
+            createdAt: true,
+          },
+          orderBy: {
+            viewCount: 'desc',
+          },
+          take: 5,
+        },
+      },
+    });
+
+    // Filtrar usuarios con suficientes posts si se especifica
+    const minPosts = params.minPosts;
+    if (minPosts) {
+      return users.filter((user) => user._count.posts >= minPosts);
+    }
+
+    return users;
+  }
+
+  // ==========================================
+  // NIVEL 12: CONSULTAS AVANZADAS Y DASHBOARDS
+  // Sinopsis: Orquestación de múltiples técnicas para resolver requerimientos de negocio complejos.
+  // Objetivos: Combinar agregaciones, proyecciones y filtros; optimizar con Promise.all().
+  // Métodos a enfocar: Promise.all(), aggregate(), select, include
+  // ==========================================
+
+  /**
+   * 12.1 Búsqueda full-text en múltiples tablas
+   * Buscar término en usuarios, posts y comentarios
+   */
+  async fullTextSearch(searchTerm: string) {
+    const [users, posts, comments] = await Promise.all([
+      this.prisma.user.findMany({
+        where: {
+          OR: [
+            { name: { contains: searchTerm } },
+            { email: { contains: searchTerm } },
+          ],
+        },
+        take: 10,
+      }),
+      this.prisma.post.findMany({
+        where: {
+          OR: [
+            { title: { contains: searchTerm } },
+            { content: { contains: searchTerm } },
+          ],
+        },
+        include: {
+          author: {
+            select: {
+              name: true,
+            },
+          },
+        },
+        take: 10,
+      }),
+      this.prisma.comment.findMany({
+        where: {
+          content: { contains: searchTerm },
+        },
+        include: {
+          post: {
+            select: {
+              title: true,
+            },
+          },
+        },
+        take: 10,
+      }),
+    ]);
+
+    return {
+      users,
+      posts,
+      comments,
+      total: users.length + posts.length + comments.length,
+    };
+  }
+
+  /**
+   * 12.2 Agregaciones con relaciones
+   * Estadísticas por usuario con datos de posts
+   */
+  async getUsersWithPostStats() {
+    const users = await this.prisma.user.findMany({
+      include: {
+        _count: {
+          select: {
+            posts: true,
+          },
+        },
+      },
+    });
+
+    // Obtener estadísticas de posts para cada usuario
+    const usersWithStats = await Promise.all(
+      users.map(async (user) => {
+        const postStats = await this.prisma.post.aggregate({
+          where: { authorId: user.id },
+          _sum: { viewCount: true },
+          _avg: { viewCount: true },
+          _max: { viewCount: true },
+        });
+
+        return {
+          ...user,
+          postStats: {
+            totalPosts: user._count.posts,
+            totalViews: postStats._sum.viewCount || 0,
+            avgViews: postStats._avg.viewCount || 0,
+            maxViews: postStats._max.viewCount || 0,
+          },
+        };
+      }),
+    );
+
+    return usersWithStats;
+  }
+
+  /**
+   * 12.3 Top autores por views
+   * Ranking de usuarios más populares
+   */
+  async getTopAuthorsByViews(limit: number = 10) {
+    const users = await this.prisma.user.findMany({
+      where: {
+        posts: {
+          some: {},
+        },
+      },
+    });
+
+    const usersWithViews = await Promise.all(
+      users.map(async (user) => {
+        const stats = await this.prisma.post.aggregate({
+          where: { authorId: user.id, published: true },
+          _sum: { viewCount: true },
+          _count: true,
+        });
+
+        return {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          totalPosts: stats._count,
+          totalViews: stats._sum.viewCount || 0,
+        };
+      }),
+    );
+
+    return usersWithViews
+      .sort((a, b) => b.totalViews - a.totalViews)
+      .slice(0, limit);
+  }
+
+  /**
+   * 12.4 Posts relacionados (por categorías similares)
+   * Encuentra posts con categorías en común
+   */
+  async findRelatedPosts(postId: number, limit: number = 5) {
+    // Obtener categorías del post actual
+    const currentPost = await this.prisma.post.findUnique({
+      where: { id: postId },
+      include: {
+        postCategories: {
+          select: {
+            categoryId: true,
+          },
+        },
+      },
+    });
+
+    if (!currentPost) return [];
+
+    const categoryIds = currentPost.postCategories.map((pc) => pc.categoryId);
+
+    // Buscar posts con categorías similares
+    return this.prisma.post.findMany({
+      where: {
+        AND: [
+          { id: { not: postId } },
+          { published: true },
+          {
+            postCategories: {
+              some: {
+                categoryId: { in: categoryIds },
+              },
+            },
+          },
+        ],
+      },
+      include: {
+        author: {
+          select: {
+            name: true,
+          },
+        },
+        postCategories: {
+          include: {
+            category: true,
+          },
+        },
+      },
+      take: limit,
+      orderBy: {
+        viewCount: 'desc',
+      },
+    });
+  }
+
+  /**
+   * 12.5 Activity feed (feed de actividad)
+   * Obtener actividad reciente combinando diferentes modelos
+   */
+  async getActivityFeed(days: number = 7, limit: number = 20) {
+    const date = new Date();
+    date.setDate(date.getDate() - days);
+
+    // Posts recientes
+    const recentPosts = await this.prisma.post.findMany({
+      where: {
+        createdAt: { gte: date },
+        published: true,
+      },
+      include: {
+        author: {
+          select: {
+            name: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+      take: limit,
+    });
+
+    // Comentarios recientes
+    const recentComments = await this.prisma.comment.findMany({
+      where: {
+        createdAt: { gte: date },
+      },
+      include: {
+        post: {
+          select: {
+            title: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+      take: limit,
+    });
+
+    // Combinar y ordenar por fecha
+    const activities = [
+      ...recentPosts.map((post) => ({
+        type: 'post',
+        date: post.createdAt,
+        data: post,
+      })),
+      ...recentComments.map((comment) => ({
+        type: 'comment',
+        date: comment.createdAt,
+        data: comment,
+      })),
+    ]
+      .sort((a, b) => b.date.getTime() - a.date.getTime())
+      .slice(0, limit);
+
+    return activities;
+  }
+
+  /**
+   * 12.6 Dashboard de categorías
+   * Estadísticas completas por categoría
+   */
+  async getCategoryDashboard() {
+    const categories = await this.prisma.category.findMany({
+      include: {
+        _count: {
+          select: {
+            posts: true,
+            users: true,
+          },
+        },
+      },
+    });
+
+    const categoriesWithStats = await Promise.all(
+      categories.map(async (category) => {
+        // Contar posts publicados
+        const publishedPosts = await this.prisma.postCategory.count({
+          where: {
+            categoryId: category.id,
+            post: {
+              published: true,
+            },
+          },
+        });
+
+        // Total de views en posts de esta categoría
+        const viewStats = await this.prisma.post.aggregate({
+          where: {
+            postCategories: {
+              some: {
+                categoryId: category.id,
+              },
+            },
+            published: true,
+          },
+          _sum: {
+            viewCount: true,
+          },
+        });
+
+        return {
+          id: category.id,
+          name: category.name,
+          description: category.description,
+          stats: {
+            totalPosts: category._count.posts,
+            publishedPosts: publishedPosts,
+            interestedUsers: category._count.users,
+            totalViews: viewStats._sum.viewCount || 0,
+          },
+        };
+      }),
+    );
+
+    return categoriesWithStats.sort(
+      (a, b) => b.stats.totalViews - a.stats.totalViews,
+    );
+  }
+
+  /**
+   * 12.7 Análisis de engagement
+   * Métricas de interacción por post
+   */
+  async getEngagementAnalysis() {
+    const posts = await this.prisma.post.findMany({
+      where: {
+        published: true,
+      },
+      include: {
+        author: {
+          select: {
+            name: true,
+          },
+        },
+        _count: {
+          select: {
+            comments: true,
+            postCategories: true,
+          },
+        },
+      },
+    });
+
+    return posts
+      .map((post) => ({
+        id: post.id,
+        title: post.title,
+        author: post.author.name,
+        views: post.viewCount,
+        comments: post._count.comments,
+        categories: post._count.postCategories,
+        engagementRate:
+          post.viewCount > 0
+            ? ((post._count.comments / post.viewCount) * 100).toFixed(2)
+            : '0.00',
+        daysOld: Math.floor(
+          (Date.now() - post.createdAt.getTime()) / (1000 * 60 * 60 * 24),
+        ),
+      }))
+      .sort(
+        (a, b) => parseFloat(b.engagementRate) - parseFloat(a.engagementRate),
+      );
+  }
+
+  /**
+   * 12.8 Usuarios similares (por categorías en común)
+   * Encuentra usuarios con intereses similares
+   */
+  async findSimilarUsers(userId: number, limit: number = 5) {
+    // Obtener categorías del usuario
+    const userCategories = await this.prisma.userCategory.findMany({
+      where: { userId },
+      select: { categoryId: true },
+    });
+
+    const categoryIds = userCategories.map((uc) => uc.categoryId);
+
+    if (categoryIds.length === 0) return [];
+
+    // Buscar usuarios con categorías similares
+    const similarUsers = await this.prisma.user.findMany({
+      where: {
+        AND: [
+          { id: { not: userId } },
+          {
+            categories: {
+              some: {
+                categoryId: { in: categoryIds },
+              },
+            },
+          },
+        ],
+      },
+      include: {
+        categories: {
+          include: {
+            category: true,
+          },
+        },
+        _count: {
+          select: {
+            posts: true,
+          },
+        },
+      },
+      take: limit * 2, // Traer más para poder ordenar
+    });
+
+    // Calcular score de similitud
+    const usersWithScore = similarUsers.map((user) => {
+      const userCategoryIds = user.categories.map((c) => c.categoryId);
+      const commonCategories = categoryIds.filter((id) =>
+        userCategoryIds.includes(id),
+      );
+
+      return {
+        ...user,
+        similarityScore: commonCategories.length,
+      };
+    });
+
+    // Ordenar por score y limitar
+    return usersWithScore
+      .sort((a, b) => b.similarityScore - a.similarityScore)
+      .slice(0, limit);
+  }
+
+  /**
+   * 12.9 Reporte completo de usuario
+   * Toda la información relevante de un usuario
+   */
+  async getUserReport(userId: number) {
+    const [user, postStats, commentsMade] = await Promise.all([
+      // Datos básicos del usuario
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        include: {
+          profile: true,
+          _count: {
+            select: {
+              posts: true,
+              categories: true,
+            },
+          },
+        },
+      }),
+
+      // Estadísticas de posts
+      this.prisma.post.aggregate({
+        where: { authorId: userId },
+        _count: true,
+        _sum: { viewCount: true },
+        _avg: { viewCount: true },
+      }),
+
+      // Comentarios en posts del usuario
+      this.prisma.comment.count({
+        where: {
+          post: {
+            authorId: userId,
+          },
+        },
+      }),
+    ]);
+
+    if (!user) return null;
+
+    // Posts más populares
+    const topPosts = await this.prisma.post.findMany({
+      where: { authorId: userId, published: true },
+      orderBy: { viewCount: 'desc' },
+      take: 5,
+      include: {
+        _count: {
+          select: { comments: true },
+        },
+      },
+    });
+
+    // Categorías favoritas
+    const categories = await this.prisma.category.findMany({
+      where: {
+        users: {
+          some: {
+            userId: userId,
+          },
+        },
+      },
+    });
+
+    return {
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        profile: user.profile,
+        isActive: user.isActive,
+        memberSince: user.createdAt,
+      },
+      statistics: {
+        totalPosts: postStats._count,
+        publishedPosts: await this.prisma.post.count({
+          where: { authorId: userId, published: true },
+        }),
+        totalViews: postStats._sum.viewCount || 0,
+        avgViews: postStats._avg.viewCount || 0,
+        totalComments: commentsMade,
+        categories: user._count.categories,
+      },
+      topPosts,
+      categories,
+    };
+  }
+
+  /**
+   * 12.10 Posts trending (tendencia)
+   * Posts con más actividad reciente
+   */
+  async getTrendingPosts(days: number = 7, limit: number = 10) {
+    const date = new Date();
+    date.setDate(date.getDate() - days);
+
+    const posts = await this.prisma.post.findMany({
+      where: {
+        published: true,
+        createdAt: { gte: date },
+      },
+      include: {
+        author: {
+          select: {
+            name: true,
+          },
+        },
+        _count: {
+          select: {
+            comments: true,
+          },
+        },
+      },
+    });
+
+    // Calcular score de trending (views + comments * 5)
+    const postsWithScore = posts.map((post) => ({
+      ...post,
+      trendingScore: post.viewCount + post._count.comments * 5,
+    }));
+
+    return postsWithScore
+      .sort((a, b) => b.trendingScore - a.trendingScore)
+      .slice(0, limit);
   }
 }
