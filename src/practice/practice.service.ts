@@ -1,11 +1,10 @@
 // src/practice/practice.service.ts
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
-import { User } from 'generated/prisma/client';
 
 @Injectable()
 export class PracticeService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
   // ==========================================
   // NIVEL 1: CONSULTAS BÁSICAS
@@ -2399,29 +2398,47 @@ export class PracticeService {
 
   /**
    * 11.13 Posts con múltiples categorías
-   * Contar relaciones many-to-many
+   * Filtra posts que tengan al menos N categorías asociadas
+   * 
+   * SOLUCIÓN CON DOS CONSULTAS:
+   * 1. Usar groupBy en PostCategory para obtener IDs de posts que cumplen la condición
+   * 2. Obtener los posts completos usando esos IDs
+   * 
+   * Cómo funciona:
+   * 
+   * Primera consulta - groupBy en la tabla PostCategory:
+   * Agrupa por postId
+   * Cuenta las categorías de cada post
+   * Usa having para filtrar solo los posts con al menos minCategories
+   * Retorna solo los IDs de posts que cumplen
+   * 
+   * Segunda consulta - findMany en la tabla Post:
+   * Busca posts donde el id esté en la lista obtenida
+   * Incluye todas las relaciones necesarias (categorías, conteos, etc.)
    */
-  findPostsWithMultipleCategories(minCategories: number) {
-    return this.prisma.post.findMany({
-      where: {
-        postCategories: {
-          some: {},
-        },
-      },
-      include: {
-        _count: {
-          select: {
-            postCategories: true,
-          },
-        },
-        postCategories: {
-          include: {
-            category: true,
-          },
-        },
-      },
-    });
-  }
+  async findPostsWithMultipleCategories(minCategories: number) {
+  // 1. Obtener IDs de posts que cumplen la condición
+  const postIds = await this.prisma.postCategory.groupBy({
+    by: ['postId'],
+    _count: { categoryId: true },
+    having: {
+      postId: {
+        _count: { gte: minCategories }
+      }
+    }
+  }).then(results => results.map(r => r.postId));
+  
+  // 2. Obtener los posts completos
+  return this.prisma.post.findMany({
+    where: { id: { in: postIds } },
+    include: {
+      postCategories: {
+        include: { category: true }
+      }
+    }
+  });
+}
+
 
   /**
    * 11.14 Usuarios sin perfil pero con posts
@@ -3157,5 +3174,739 @@ export class PracticeService {
     return postsWithScore
       .sort((a, b) => b.trendingScore - a.trendingScore)
       .slice(0, limit);
+  }
+
+  // ==========================================
+  // NIVEL 13: RELACIONES RECURSIVAS - BÁSICAS
+  // ==========================================
+
+  /**
+   * 13.1 Obtener todas las cuentas
+   * Sin jerarquía, lista plana
+   */
+  findAllAccounts() {
+    return this.prisma.account.findMany({
+      orderBy: {
+        code: 'asc',
+      },
+    });
+  }
+
+  /**
+   * 13.2 Obtener cuentas raíz (nivel 1)
+   * Cuentas que NO tienen padre (parentId = null)
+   */
+  findRootAccounts() {
+    return this.prisma.account.findMany({
+      where: {
+        parentId: null, // Cuentas sin padre
+      },
+      orderBy: {
+        code: 'asc',
+      },
+    });
+  }
+
+  /**
+   * 13.3 Obtener una cuenta con sus hijos directos
+   * Solo un nivel de profundidad
+   */
+  findAccountWithChildren(accountId: number) {
+    return this.prisma.account.findUnique({
+      where: { id: accountId },
+      include: {
+        children: {
+          orderBy: {
+            code: 'asc',
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 13.4 Obtener una cuenta con su padre
+   * Relación hacia arriba
+   */
+  findAccountWithParent(accountId: number) {
+    return this.prisma.account.findUnique({
+      where: { id: accountId },
+      include: {
+        parent: true,
+      },
+    });
+  }
+
+  /**
+   * 13.5 Obtener una cuenta con padre E hijos
+   * Navegación bidireccional
+   */
+  findAccountWithParentAndChildren(accountId: number) {
+    return this.prisma.account.findUnique({
+      where: { id: accountId },
+      include: {
+        parent: true,
+        children: {
+          orderBy: {
+            code: 'asc',
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * 13.6 Obtener cuentas por nivel
+   * Filtrar por profundidad en la jerarquía
+   */
+  findAccountsByLevel(level: number) {
+    return this.prisma.account.findMany({
+      where: {
+        level: level,
+      },
+      orderBy: {
+        code: 'asc',
+      },
+    });
+  }
+
+  /**
+   * 13.7 Obtener cuentas por tipo
+   * Filtrar por tipo contable (ASSET, LIABILITY, etc.)
+   */
+  findAccountsByType(type: string) {
+    return this.prisma.account.findMany({
+      where: {
+        type: type as any,
+      },
+      orderBy: {
+        code: 'asc',
+      },
+    });
+  }
+
+  /**
+   * 13.8 Obtener árbol de 2 niveles
+   * Raíz con hijos directos
+   */
+  findAccountTreeTwoLevels() {
+    return this.prisma.account.findMany({
+      where: {
+        parentId: null,
+      },
+      include: {
+        children: {
+          orderBy: {
+            code: 'asc',
+          },
+        },
+      },
+      orderBy: {
+        code: 'asc',
+      },
+    });
+  }
+
+  /**
+   * 13.9 Obtener árbol de 3 niveles
+   * Raíz → Hijos → Nietos
+   */
+  findAccountTreeThreeLevels() {
+    return this.prisma.account.findMany({
+      where: {
+        parentId: null,
+      },
+      include: {
+        children: {
+          include: {
+            children: {
+              orderBy: {
+                code: 'asc',
+              },
+            },
+          },
+          orderBy: {
+            code: 'asc',
+          },
+        },
+      },
+      orderBy: {
+        code: 'asc',
+      },
+    });
+  }
+
+  /**
+   * 13.10 Obtener árbol completo (5 niveles)
+   * Toda la jerarquía anidada
+   */
+  findAccountTreeComplete() {
+    return this.prisma.account.findMany({
+      where: {
+        parentId: null,
+      },
+      include: {
+        children: {
+          include: {
+            children: {
+              include: {
+                children: {
+                  include: {
+                    children: {
+                      orderBy: { code: 'asc' },
+                    },
+                  },
+                  orderBy: { code: 'asc' },
+                },
+              },
+              orderBy: { code: 'asc' },
+            },
+          },
+          orderBy: { code: 'asc' },
+        },
+      },
+      orderBy: {
+        code: 'asc',
+      },
+    });
+  }
+
+  /**
+   * 13.11 Contar hijos directos de una cuenta
+   */
+  async countDirectChildren(accountId: number) {
+    return this.prisma.account.count({
+      where: {
+        parentId: accountId,
+      },
+    });
+  }
+
+  /**
+   * 13.12 Verificar si una cuenta tiene hijos
+   */
+  async accountHasChildren(accountId: number) {
+    const count = await this.prisma.account.count({
+      where: {
+        parentId: accountId,
+      },
+    });
+    return count > 0;
+  }
+
+  /**
+   * 13.13 Obtener cuentas hoja (sin hijos)
+   * Cuentas del nivel más profundo
+   */
+  findLeafAccounts() {
+    return this.prisma.account.findMany({
+      where: {
+        children: {
+          none: {}, // Sin hijos
+        },
+      },
+      orderBy: {
+        code: 'asc',
+      },
+    });
+  }
+
+  /**
+   * 13.14 Obtener cuentas no-hoja (con hijos)
+   * Cuentas que tienen subcuentas
+   */
+  findNonLeafAccounts() {
+    return this.prisma.account.findMany({
+      where: {
+        children: {
+          some: {}, // Con al menos un hijo
+        },
+      },
+      include: {
+        _count: {
+          select: {
+            children: true,
+          },
+        },
+      },
+      orderBy: {
+        code: 'asc',
+      },
+    });
+  }
+
+  /**
+   * 13.15 Buscar cuenta por código
+   */
+  findAccountByCode(code: string) {
+    return this.prisma.account.findUnique({
+      where: { code },
+      include: {
+        parent: true,
+        children: true,
+      },
+    });
+  }
+
+  // ==========================================
+  // NIVEL 14: RELACIONES RECURSIVAS - AVANZADAS
+  // ==========================================
+
+  /**
+   * 14.1 Obtener ruta completa de una cuenta (breadcrumb)
+   * Navegar desde la cuenta hasta la raíz
+   */
+  async getAccountPath(accountId: number) {
+    const path: any[] = [];
+    let currentAccount = await this.prisma.account.findUnique({
+      where: { id: accountId },
+      include: { parent: true },
+    });
+
+    if (!currentAccount) return null;
+
+    // Construir path desde la cuenta actual hasta la raíz
+    while (currentAccount) {
+      path.unshift({
+        id: currentAccount.id,
+        code: currentAccount.code,
+        name: currentAccount.name,
+        level: currentAccount.level,
+      });
+
+      if (currentAccount.parent) {
+        currentAccount = await this.prisma.account.findUnique({
+          where: { id: currentAccount.parent.id },
+          include: { parent: true },
+        });
+      } else {
+        currentAccount = null;
+      }
+    }
+
+    return path;
+  }
+
+  /**
+   * 14.2 Obtener todos los descendientes de una cuenta
+   * Recursión completa hacia abajo
+   */
+  async getAllDescendants(accountId: number) {
+    const descendants: any[] = [];
+
+    const getChildren = async (parentId: number) => {
+      const children = await this.prisma.account.findMany({
+        where: { parentId },
+      });
+
+      for (const child of children) {
+        descendants.push(child);
+        await getChildren(child.id); // Recursión
+      }
+    };
+
+    await getChildren(accountId);
+    return descendants;
+  }
+
+  /**
+   * 14.3 Obtener todos los ancestros de una cuenta
+   * Recursión completa hacia arriba
+   */
+  async getAllAncestors(accountId: number) {
+    const ancestors: any[] = [];
+    let currentAccount = await this.prisma.account.findUnique({
+      where: { id: accountId },
+      include: { parent: true },
+    });
+
+    while (currentAccount?.parent) {
+      ancestors.push(currentAccount.parent);
+      currentAccount = await this.prisma.account.findUnique({
+        where: { id: currentAccount.parent.id },
+        include: { parent: true },
+      });
+    }
+
+    return ancestors;
+  }
+
+  /**
+   * 14.4 Calcular balance consolidado (suma de todos los descendientes)
+   * Útil para obtener totales de categorías principales
+   */
+  async getConsolidatedBalance(accountId: number) {
+    const account = await this.prisma.account.findUnique({
+      where: { id: accountId },
+    });
+
+    if (!account) return null;
+
+    const descendants = await this.getAllDescendants(accountId);
+
+    const totalBalance = descendants.reduce(
+      (sum, desc) => sum + Number(desc?.balance || 0),
+      Number(account.balance),
+    );
+
+    return {
+      account: {
+        id: account.id,
+        code: account.code,
+        name: account.name,
+      },
+      ownBalance: Number(account.balance),
+      descendantsBalance: totalBalance - Number(account.balance),
+      consolidatedBalance: totalBalance,
+      descendantsCount: descendants.length,
+    };
+  }
+
+  /**
+   * 14.5 Obtener árbol jerarquizado con profundidad máxima
+   * Construir árbol con límite de niveles
+   */
+  async getAccountTreeWithMaxDepth(maxDepth: number) {
+    const buildTree = async (parentId: number | null, currentDepth: number) => {
+      if (currentDepth > maxDepth) return [];
+
+      const accounts = await this.prisma.account.findMany({
+        where: { parentId },
+        orderBy: { code: 'asc' },
+      });
+
+      return Promise.all(
+        accounts.map(async (account) => ({
+          ...account,
+          children: await buildTree(account.id, currentDepth + 1),
+        })),
+      );
+    };
+
+    return buildTree(null, 1);
+  }
+
+  /**
+   * 14.6 Mover una cuenta a nuevo padre (reparenting)
+   * Cambiar la ubicación en la jerarquía
+   */
+  async moveAccountToNewParent(accountId: number, newParentId: number | null) {
+    // Validar que no se mueva a sí misma o a sus descendientes
+    if (newParentId) {
+      const descendants = await this.getAllDescendants(accountId);
+      const descendantIds = descendants.map((d) => d.id);
+
+      if (descendantIds.includes(newParentId)) {
+        throw new Error(
+          'No se puede mover una cuenta a sus propios descendientes',
+        );
+      }
+    }
+
+    // Calcular nuevo nivel
+    let newLevel = 1;
+    if (newParentId) {
+      const newParent = await this.prisma.account.findUnique({
+        where: { id: newParentId },
+      });
+      if (newParent) {
+        newLevel = newParent.level + 1;
+      }
+    }
+
+    // Actualizar la cuenta
+    return this.prisma.account.update({
+      where: { id: accountId },
+      data: {
+        parentId: newParentId,
+        level: newLevel,
+      },
+      include: {
+        parent: true,
+        children: true,
+      },
+    });
+  }
+
+  /**
+   * 14.7 Obtener profundidad máxima del árbol
+   */
+  async getMaxTreeDepth() {
+    const result = await this.prisma.account.aggregate({
+      _max: {
+        level: true,
+      },
+    });
+    return result._max.level || 1;
+  }
+
+  /**
+   * 14.8 Obtener estadísticas por nivel
+   */
+  async getStatsByLevel() {
+    return this.prisma.account.groupBy({
+      by: ['level'],
+      _count: true,
+      _sum: {
+        balance: true,
+      },
+      orderBy: {
+        level: 'asc',
+      },
+    });
+  }
+
+  /**
+   * 14.9 Buscar cuentas en subárbol
+   * Buscar dentro de una rama específica
+   */
+  async searchInSubtree(rootAccountId: number, searchTerm: string) {
+    const descendants = await this.getAllDescendants(rootAccountId);
+    const descendantIds: number[] = descendants.map((d) => d.id);
+    descendantIds.push(rootAccountId);
+
+    return this.prisma.account.findMany({
+      where: {
+        AND: [
+          { id: { in: descendantIds } },
+          {
+            OR: [
+              { name: { contains: searchTerm } },
+              { code: { contains: searchTerm } },
+            ],
+          },
+        ],
+      },
+      orderBy: {
+        code: 'asc',
+      },
+    });
+  }
+
+  /**
+   * 14.10 Clonar subárbol (duplicar estructura)
+   * Crear copia de una rama completa
+   */
+  async cloneSubtree(accountId: number, newParentId: number | null) {
+    const source = await this.prisma.account.findUnique({
+      where: { id: accountId },
+    });
+
+    if (!source) throw new Error('Cuenta fuente no encontrada');
+
+    const cloneRecursive = async (
+      sourceId: number,
+      newParent: number | null,
+    ) => {
+      const src = await this.prisma.account.findUnique({
+        where: { id: sourceId },
+        include: { children: true },
+      });
+
+      if (!src) throw new Error('Cuenta fuente no encontrada');
+
+      // Crear copia
+      const clone = await this.prisma.account.create({
+        data: {
+          code: `${src.code}_COPY`,
+          name: `${src.name} (Copia)`,
+          description: src.description,
+          type: src.type,
+          balance: src.balance,
+          level: src.level,
+          parentId: newParent,
+          isActive: src.isActive,
+        },
+      });
+
+      // Clonar hijos recursivamente
+      for (const child of src.children) {
+        await cloneRecursive(child.id, clone.id);
+      }
+
+      return clone;
+    };
+
+    return cloneRecursive(accountId, newParentId);
+  }
+
+  /**
+   * 14.11 Obtener hermanos de una cuenta
+   * Cuentas al mismo nivel con el mismo padre
+   */
+  async getAccountSiblings(accountId: number) {
+    const account = await this.prisma.account.findUnique({
+      where: { id: accountId },
+    });
+
+    if (!account) return [];
+
+    return this.prisma.account.findMany({
+      where: {
+        AND: [
+          { parentId: account.parentId },
+          { id: { not: accountId } }, // Excluir la cuenta misma
+        ],
+      },
+      orderBy: {
+        code: 'asc',
+      },
+    });
+  }
+
+  /**
+   * 14.12 Validar integridad del árbol
+   * Verificar que no haya ciclos o inconsistencias
+   */
+  async validateTreeIntegrity() {
+    const errors: any[] = [];
+
+    // 1. Verificar que ninguna cuenta sea su propio ancestro (ciclos)
+    const allAccounts = await this.prisma.account.findMany();
+
+    for (const account of allAccounts) {
+      if (account.parentId) {
+        const ancestors = await this.getAllAncestors(account.id);
+        const ancestorIds: number[] = ancestors.map((a) => a.id);
+
+        if (ancestorIds.includes(account.id)) {
+          errors.push({
+            accountId: account.id,
+            code: account.code,
+            error: 'Ciclo detectado: la cuenta es su propio ancestro',
+          });
+        }
+      }
+    }
+
+    // 2. Verificar niveles consistentes
+    for (const account of allAccounts) {
+      if (account.parentId) {
+        const parent = await this.prisma.account.findUnique({
+          where: { id: account.parentId },
+        });
+
+        if (parent && account.level !== parent.level + 1) {
+          errors.push({
+            accountId: account.id,
+            code: account.code,
+            error: `Nivel inconsistente. Esperado: ${parent.level + 1}, Actual: ${account.level}`,
+          });
+        }
+      } else {
+        // Cuenta raíz debe tener nivel 1
+        if (account.level !== 1) {
+          errors.push({
+            accountId: account.id,
+            code: account.code,
+            error: `Cuenta raíz debe tener nivel 1. Actual: ${account.level}`,
+          });
+        }
+      }
+    }
+
+    return {
+      isValid: errors.length === 0,
+      errors,
+    };
+  }
+
+  /**
+   * 14.13 Obtener reporte de balance jerárquico
+   * Balance sheet organizado por jerarquía
+   */
+  async getHierarchicalBalanceReport() {
+    const buildReport = async (parentId: number | null, indent: number = 0) => {
+      const accounts = await this.prisma.account.findMany({
+        where: { parentId },
+        orderBy: { code: 'asc' },
+      });
+
+      const report: any[] = [];
+
+      for (const account of accounts) {
+        const consolidated = await this.getConsolidatedBalance(account.id);
+
+        if (consolidated) {
+          report.push({
+            indent,
+            code: account.code,
+            name: account.name,
+            type: account.type,
+            ownBalance: Number(account.balance),
+            consolidatedBalance: consolidated.consolidatedBalance,
+            hasChildren: await this.accountHasChildren(account.id),
+          });
+        }
+
+        // Recursión para hijos
+        const childrenReport = await buildReport(account.id, indent + 1);
+        report.push(...childrenReport);
+      }
+
+      return report;
+    };
+
+    return buildReport(null);
+  }
+
+  /**
+   * 14.14 Obtener cuenta más profunda (máximo nivel)
+   */
+  async getDeepestAccounts() {
+    const maxDepth = await this.getMaxTreeDepth();
+
+    if (!maxDepth) return [];
+
+    return this.prisma.account.findMany({
+      where: {
+        level: maxDepth,
+      },
+      include: {
+        parent: true,
+      },
+      orderBy: {
+        code: 'asc',
+      },
+    });
+  }
+
+  /**
+   * 14.15 Comparar dos ramas del árbol
+   * Útil para análisis comparativos
+   */
+  async compareBranches(accountId1: number, accountId2: number) {
+    const [branch1, branch2] = await Promise.all([
+      this.getAllDescendants(accountId1),
+      this.getAllDescendants(accountId2),
+    ]);
+
+    const account1 = await this.prisma.account.findUnique({
+      where: { id: accountId1 },
+    });
+    const account2 = await this.prisma.account.findUnique({
+      where: { id: accountId2 },
+    });
+
+    const balance1 = await this.getConsolidatedBalance(accountId1);
+    const balance2 = await this.getConsolidatedBalance(accountId2);
+
+    return {
+      branch1: {
+        account: account1,
+        descendantsCount: branch1.length,
+        consolidatedBalance: balance1?.consolidatedBalance || 0,
+      },
+      branch2: {
+        account: account2,
+        descendantsCount: branch2.length,
+        consolidatedBalance: balance2?.consolidatedBalance || 0,
+      },
+      comparison: {
+        descendantsDiff: branch1.length - branch2.length,
+        balanceDiff:
+          (balance1?.consolidatedBalance || 0) - (balance2?.consolidatedBalance || 0),
+      },
+    };
   }
 }

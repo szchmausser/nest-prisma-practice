@@ -100,3 +100,44 @@ model UserCategory {
 
   @@unique([userId, categoryId])
 }
+
+// ==========================================
+// RELACIÓN RECURSIVA: PLAN DE CUENTAS
+// ==========================================
+
+model Account {
+  id          Int         @id @default(autoincrement())
+  code        String      @unique // Ejemplo: "1", "1.1", "1.1.1"
+  name        String
+  description String?
+  type        AccountType
+  isActive    Boolean     @default(true)
+
+  // RELACIÓN RECURSIVA
+  parentId Int? // Null si es cuenta raíz
+  parent   Account?  @relation("AccountHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children Account[] @relation("AccountHierarchy")
+
+  // Campos adicionales
+  balance   Decimal  @default(0)
+  level     Int      @default(1) // Nivel en la jerarquía (1=raíz, 2=hijo, etc.)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([parentId])
+  @@index([code])
+}
+
+enum AccountType {
+  ASSET // Activo
+  LIABILITY // Pasivo
+  EQUITY // Patrimonio
+  INCOME // Ingreso
+  EXPENSE // Gasto
+}
+
+// NOTA IMPORTANTE sobre la relación recursiva:
+// - "AccountHierarchy" es el nombre de la relación (debe ser el mismo en ambos lados)
+// - parent: la cuenta padre (una cuenta puede tener un padre)
+// - children: las cuentas hijas (una cuenta puede tener múltiples hijos)
+// - parentId: puede ser null para cuentas raíz (nivel 1)

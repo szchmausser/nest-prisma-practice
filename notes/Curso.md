@@ -7161,7 +7161,9 @@ findPostsWithMultipleCategories(minCategories: number) {
   return this.prisma.post.findMany({
     where: {
       postCategories: {
-        some: {},
+        _count: {
+          gte: minCategories,
+        },
       },
     },
     include: {
@@ -7178,6 +7180,44 @@ findPostsWithMultipleCategories(minCategories: number) {
     },
   });
 }
+```
+
+**Explicación:**
+
+- **`_count: { gte: minCategories }`**: Filtra posts que tengan **al menos N categorías**
+- **Diferencia con `some: {}`**: 
+  - `some: {}` retorna posts con **al menos 1 categoría** (ignora el parámetro)
+  - `_count: { gte: minCategories }` retorna posts con **exactamente N o más categorías** (usa el parámetro)
+- **Ejemplo**: Si `minCategories = 2`, solo retorna posts con 2 o más categorías
+
+**Espejo SQL:**
+
+```sql
+SELECT p.* FROM "Post" p
+WHERE (
+  SELECT COUNT(*) FROM "PostCategory" pc 
+  WHERE pc."postId" = p."id"
+) >= 2;
+```
+
+**Resultado Esperado:**
+
+```json
+[
+  {
+    "id": 1,
+    "title": "Post con 3 categorías",
+    "_count": {
+      "postCategories": 3
+    },
+    "postCategories": [
+      { "category": { "id": 1, "name": "Tecnología" } },
+      { "category": { "id": 2, "name": "Programación" } },
+      { "category": { "id": 5, "name": "TypeScript" } }
+    ]
+  }
+]
+```
 ```
 
 ---
@@ -8669,3 +8709,936 @@ En el siguiente nivel abordaremos **relaciones recursivas**, específicamente pa
 - Autorreferencia en el modelo
 - Consultas recursivas
 - Navegación de árbol (parent/children)
+
+---
+
+## INTRODUCCIÓN: RELACIONES RECURSIVAS
+
+### ¿Qué es una Relación Recursiva?
+
+Una **relación recursiva** (o autorreferencia) ocurre cuando un modelo tiene una relación consigo mismo. Es decir, un registro puede estar relacionado con otros registros de la misma tabla.
+
+**Ejemplo visual:**
+
+```
+Usuario
+├─ posts → Post
+└─ manager → Usuario (relación recursiva)
+```
+
+### Casos de Uso Comunes
+
+| Estructura                     | Ejemplo                   | Uso                             |
+| ------------------------------ | ------------------------- | ------------------------------- |
+| **Jerarquía Organizacional**   | Empleado → Jefe           | Organigramas                    |
+| **Categorías Anidadas**        | Categoría → Subcategorías | E-commerce                      |
+| **Comentarios con Respuestas** | Comentario → Respuestas   | Foros, redes sociales           |
+| **Estructura de Archivos**     | Carpeta → Subcarpetas     | Sistemas de archivos            |
+| **Plan de Cuentas**            | Cuenta → Subcuentas       | **Contabilidad** ← Nuestro caso |
+
+---
+
+## CASO DE ESTUDIO: PLAN DE CUENTAS CONTABLE
+
+### Contexto del Negocio
+
+Un **plan de cuentas** es la estructura fundamental de la contabilidad de una empresa. Organiza todas las cuentas en una jerarquía de árbol:
+
+```
+1. ACTIVOS
+   ├─ 1.1 ACTIVOS CORRIENTES
+   │   ├─ 1.1.1 EFECTIVO Y EQUIVALENTES
+   │   │   ├─ 1.1.1.1 CAJA
+   │   │   └─ 1.1.1.2 BANCOS
+   │   │       ├─ 1.1.1.2.1 Banco Nacional - CC
+   │   │       ├─ 1.1.1.2.2 Banco Nacional - Ahorros
+   │   │       └─ 1.1.1.2.3 Banco Internacional
+   │   ├─ 1.1.2 CUENTAS POR COBRAR
+   │   └─ 1.1.3 INVENTARIOS
+   └─ 1.2 ACTIVOS NO CORRIENTES
+       ├─ 1.2.1 PROPIEDAD, PLANTA Y EQUIPO
+       │   ├─ 1.2.1.1 TERRENOS
+       │   ├─ 1.2.1.2 EDIFICIOS
+       │   └─ 1.2.1.3 VEHÍCULOS
+       └─ 1.2.2 ACTIVOS INTANGIBLES
+```
+
+### Características del Modelo
+
+**Campos principales:**
+
+- `code`: Código jerárquico (1, 1.1, 1.1.1, 1.1.1.1)
+- `name`: Nombre de la cuenta
+- `type`: Tipo contable (ASSET, LIABILITY, EQUITY, INCOME, EXPENSE)
+- `parentId`: ID de la cuenta padre (null para raíz)
+- `level`: Nivel de profundidad (1 = raíz, 2 = hijos, etc.)
+- `balance`: Saldo de la cuenta
+
+**Relaciones:**
+
+- `parent`: Una cuenta → Una cuenta padre (opcional)
+- `children`: Una cuenta → Múltiples cuentas hijas
+
+### Schema Prisma
+
+```prisma
+model Account {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique
+  name        String
+  type        AccountType
+  parentId    Int?
+  level       Int      @default(1)
+  balance     Decimal  @default(0)
+
+  // RELACIÓN RECURSIVA
+  parent      Account?  @relation("AccountHierarchy", fields: [parentId], references: [id])
+  children    Account[] @relation("AccountHierarchy")
+}
+
+enum AccountType {
+  ASSET       // Activo
+  LIABILITY   // Pasivo
+  EQUITY      // Patrimonio
+  INCOME      // Ingreso
+  EXPENSE     // Gasto
+}
+```
+
+**Elementos clave:**
+
+1. **Nombre de relación**: `"AccountHierarchy"` debe ser igual en ambos lados
+2. **`parentId` nullable**: Permite cuentas raíz (sin padre)
+3. **Doble dirección**: `parent` (uno) y `children` (muchos)
+
+---
+
+## NIVEL 13 - CONSULTAS RECURSIVAS BÁSICAS
+
+### 13.1 Todas las cuentas (lista plana)
+
+- **Endpoint:** `GET /practice/accounts/all`
+- **Descripción:** Obtiene todas las cuentas sin jerarquía
+- **Uso:** Vista de lista simple
+
+```bash
+curl http://localhost:3000/practice/accounts/all
+```
+
+---
+
+### 13.2 Cuentas raíz (nivel 1)
+
+- **Endpoint:** `GET /practice/accounts/root`
+- **Descripción:** Solo cuentas principales (sin padre)
+- **Condición:** `where: { parentId: null }`
+
+```bash
+curl http://localhost:3000/practice/accounts/root
+```
+
+**Resultado esperado:**
+
+```json
+[
+  { "id": 1, "code": "1", "name": "ACTIVOS", "parentId": null },
+  { "id": 2, "code": "2", "name": "PASIVOS", "parentId": null },
+  { "id": 3, "code": "3", "name": "PATRIMONIO", "parentId": null },
+  { "id": 4, "code": "4", "name": "INGRESOS", "parentId": null },
+  { "id": 5, "code": "5", "name": "GASTOS", "parentId": null }
+]
+```
+
+---
+
+### 13.3 Cuenta con hijos directos
+
+- **Endpoint:** `GET /practice/accounts/:id/with-children`
+- **Descripción:** Una cuenta con sus subcuentas inmediatas (1 nivel)
+- **Técnica:** `include: { children: true }`
+
+```bash
+curl http://localhost:3000/practice/accounts/1/with-children
+```
+
+**Resultado esperado:**
+
+```json
+{
+  "id": 1,
+  "code": "1",
+  "name": "ACTIVOS",
+  "children": [
+    { "id": 6, "code": "1.1", "name": "ACTIVOS CORRIENTES" },
+    { "id": 7, "code": "1.2", "name": "ACTIVOS NO CORRIENTES" }
+  ]
+}
+```
+
+---
+
+### 13.4 Cuenta con su padre
+
+- **Endpoint:** `GET /practice/accounts/:id/with-parent`
+- **Descripción:** Una cuenta con su cuenta padre
+- **Técnica:** `include: { parent: true }`
+
+```bash
+curl http://localhost:3000/practice/accounts/6/with-parent
+```
+
+---
+
+### 13.5 Cuenta con padre e hijos
+
+- **Endpoint:** `GET /practice/accounts/:id/context`
+- **Descripción:** Contexto completo (arriba y abajo)
+- **Uso:** Navegación de UI
+
+```bash
+curl http://localhost:3000/practice/accounts/8/context
+```
+
+---
+
+### 13.6 Cuentas por nivel
+
+- **Endpoint:** `GET /practice/accounts/level/:level`
+- **Descripción:** Filtrar por profundidad
+- **Ejemplos:**
+  - Nivel 1 = cuentas principales
+  - Nivel 2 = primera subcategorización
+  - Nivel 5 = cuentas más detalladas
+
+```bash
+curl http://localhost:3000/practice/accounts/level/2
+```
+
+---
+
+### 13.7 Cuentas por tipo
+
+- **Endpoint:** `GET /practice/accounts/type/:type`
+- **Descripción:** Filtrar por tipo contable
+- **Tipos:** ASSET, LIABILITY, EQUITY, INCOME, EXPENSE
+
+```bash
+curl http://localhost:3000/practice/accounts/type/ASSET
+```
+
+---
+
+### 13.8 Árbol de 2 niveles
+
+- **Endpoint:** `GET /practice/accounts/tree/two-levels`
+- **Descripción:** Raíz con hijos directos
+- **Uso:** Menú desplegable básico
+
+```bash
+curl http://localhost:3000/practice/accounts/tree/two-levels
+```
+
+**Query Prisma:**
+
+```typescript
+findMany({
+  where: { parentId: null },
+  include: {
+    children: true,
+  },
+});
+```
+
+---
+
+### 13.9 Árbol de 3 niveles
+
+- **Endpoint:** `GET /practice/accounts/tree/three-levels`
+- **Descripción:** Raíz → Hijos → Nietos
+- **Uso:** Vista expandida
+
+```bash
+curl http://localhost:3000/practice/accounts/tree/three-levels
+```
+
+**Query Prisma:**
+
+```typescript
+findMany({
+  where: { parentId: null },
+  include: {
+    children: {
+      include: {
+        children: true,
+      },
+    },
+  },
+});
+```
+
+---
+
+### 13.10 Árbol completo (5 niveles)
+
+- **Endpoint:** `GET /practice/accounts/tree/complete`
+- **Descripción:** Toda la jerarquía anidada
+- **Advertencia:** Puede ser pesado en árboles grandes
+
+```bash
+curl http://localhost:3000/practice/accounts/tree/complete
+```
+
+**Query Prisma (5 niveles anidados):**
+
+```typescript
+findMany({
+  where: { parentId: null },
+  include: {
+    children: {
+      include: {
+        children: {
+          include: {
+            children: {
+              include: {
+                children: true,
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+});
+```
+
+---
+
+### 13.11 Contar hijos directos
+
+- **Endpoint:** `GET /practice/accounts/:id/count-children`
+- **Descripción:** Cantidad de subcuentas inmediatas
+
+```bash
+curl http://localhost:3000/practice/accounts/1/count-children
+```
+
+---
+
+### 13.12 Verificar si tiene hijos
+
+- **Endpoint:** `GET /practice/accounts/:id/has-children`
+- **Descripción:** Booleano: ¿tiene subcuentas?
+- **Uso:** UI (mostrar/ocultar flecha de expansión)
+
+```bash
+curl http://localhost:3000/practice/accounts/1/has-children
+```
+
+---
+
+### 13.13 Cuentas hoja (sin hijos)
+
+- **Endpoint:** `GET /practice/accounts/leaf`
+- **Descripción:** Cuentas del nivel más profundo
+- **Uso:** Cuentas operativas (donde se registran movimientos)
+- **Operador:** `children: { none: {} }`
+
+```bash
+curl http://localhost:3000/practice/accounts/leaf
+```
+
+**Concepto contable:** En contabilidad, solo las cuentas hoja (sin hijos) reciben movimientos directos.
+
+---
+
+### 13.14 Cuentas no-hoja (con hijos)
+
+- **Endpoint:** `GET /practice/accounts/non-leaf`
+- **Descripción:** Cuentas que agrupan otras
+- **Uso:** Títulos y subtítulos
+- **Operador:** `children: { some: {} }`
+
+```bash
+curl http://localhost:3000/practice/accounts/non-leaf
+```
+
+---
+
+### 13.15 Buscar por código
+
+- **Endpoint:** `GET /practice/accounts/code/:code`
+- **Descripción:** Búsqueda por código único
+
+```bash
+curl http://localhost:3000/practice/accounts/code/1.1.1.2
+```
+
+---
+
+## NIVEL 14 - CONSULTAS RECURSIVAS AVANZADAS
+
+### 14.1 Ruta completa (breadcrumb)
+
+- **Endpoint:** `GET /practice/accounts/:id/path`
+- **Descripción:** Desde la cuenta hasta la raíz (navegación)
+- **Técnica:** Recursión hacia arriba
+- **Uso:** Breadcrumbs de UI
+
+```bash
+curl http://localhost:3000/practice/accounts/13/path
+```
+
+**Resultado esperado:**
+
+```json
+[
+  { "id": 1, "code": "1", "name": "ACTIVOS", "level": 1 },
+  { "id": 6, "code": "1.1", "name": "ACTIVOS CORRIENTES", "level": 2 },
+  { "id": 8, "code": "1.1.1", "name": "EFECTIVO Y EQUIVALENTES", "level": 3 },
+  { "id": 12, "code": "1.1.1.2", "name": "BANCOS", "level": 4 },
+  { "id": 13, "code": "1.1.1.2.1", "name": "Banco Nacional - CC", "level": 5 }
+]
+```
+
+**Algoritmo:**
+
+```typescript
+let path = [];
+let current = await findAccount(id);
+while (current) {
+  path.unshift(current); // Agregar al inicio
+  current = current.parent ? await findAccount(current.parent.id) : null;
+}
+```
+
+---
+
+### 14.2 Todos los descendientes
+
+- **Endpoint:** `GET /practice/accounts/:id/descendants`
+- **Descripción:** Todos los hijos, nietos, bisnietos, etc.
+- **Técnica:** Recursión hacia abajo
+- **Uso:** Eliminar rama completa, calcular totales
+
+```bash
+curl http://localhost:3000/practice/accounts/1/descendants
+```
+
+**Algoritmo recursivo:**
+
+```typescript
+async function getAllDescendants(parentId) {
+  const children = await findChildren(parentId);
+  const descendants = [...children];
+
+  for (const child of children) {
+    const childDescendants = await getAllDescendants(child.id);
+    descendants.push(...childDescendants);
+  }
+
+  return descendants;
+}
+```
+
+---
+
+### 14.3 Todos los ancestros
+
+- **Endpoint:** `GET /practice/accounts/:id/ancestors`
+- **Descripción:** Padre, abuelo, bisabuelo, etc.
+- **Técnica:** Recursión hacia arriba
+
+```bash
+curl http://localhost:3000/practice/accounts/13/ancestors
+```
+
+---
+
+### 14.4 Balance consolidado
+
+- **Endpoint:** `GET /practice/accounts/:id/consolidated-balance`
+- **Descripción:** Suma del balance de la cuenta + todos sus descendientes
+- **Uso:** Reportes financieros agregados
+
+```bash
+curl http://localhost:3000/practice/accounts/1/consolidated-balance
+```
+
+**Resultado esperado:**
+
+```json
+{
+  "account": {
+    "id": 1,
+    "code": "1",
+    "name": "ACTIVOS"
+  },
+  "ownBalance": 0,
+  "descendantsBalance": 215000,
+  "consolidatedBalance": 215000,
+  "descendantsCount": 18
+}
+```
+
+**Concepto contable:** El balance de "ACTIVOS" es la suma de todos los activos corrientes y no corrientes.
+
+---
+
+### 14.5 Árbol con profundidad máxima
+
+- **Endpoint:** `GET /practice/accounts/tree/max-depth/:depth`
+- **Descripción:** Construir árbol hasta N niveles
+- **Uso:** Performance (limitar profundidad de carga)
+
+```bash
+curl http://localhost:3000/practice/accounts/tree/max-depth/3
+```
+
+---
+
+### 14.6 Mover cuenta a nuevo padre
+
+- **Endpoint:** `PATCH /practice/accounts/:id/move`
+- **Descripción:** Cambiar la ubicación en la jerarquía (reparenting)
+- **Validación:** No permitir mover a sus propios descendientes (evitar ciclos)
+
+```bash
+curl -X PATCH http://localhost:3000/practice/accounts/10/move \
+  -H "Content-Type: application/json" \
+  -d '{"newParentId": 7}'
+```
+
+**Validación crítica:**
+
+```typescript
+// ❌ NO permitir: Mover cuenta a sus propios descendientes
+if (descendientes.includes(newParentId)) {
+  throw new Error('Ciclo detectado');
+}
+```
+
+---
+
+### 14.7 Profundidad máxima del árbol
+
+- **Endpoint:** `GET /practice/accounts/tree/max-depth`
+- **Descripción:** Cuántos niveles tiene el árbol
+- **Técnica:** `aggregate._max.level`
+
+```bash
+curl http://localhost:3000/practice/accounts/tree/max-depth
+```
+
+---
+
+### 14.8 Estadísticas por nivel
+
+- **Endpoint:** `GET /practice/accounts/stats/by-level`
+- **Descripción:** Conteo y suma de balances por cada nivel
+
+```bash
+curl http://localhost:3000/practice/accounts/stats/by-level
+```
+
+**Resultado esperado:**
+
+```json
+[
+  { "level": 1, "_count": 5, "_sum": { "balance": 0 } },
+  { "level": 2, "_count": 10, "_sum": { "balance": 0 } },
+  { "level": 3, "_count": 15, "_sum": { "balance": 180000 } },
+  { "level": 4, "_count": 8, "_sum": { "balance": 125000 } },
+  { "level": 5, "_count": 3, "_sum": { "balance": 45000 } }
+]
+```
+
+---
+
+### 14.9 Buscar en subárbol
+
+- **Endpoint:** `GET /practice/accounts/:id/search/:term`
+- **Descripción:** Buscar dentro de una rama específica
+- **Uso:** "Buscar dentro de Activos"
+
+```bash
+curl http://localhost:3000/practice/accounts/1/search/banco
+```
+
+---
+
+### 14.10 Clonar subárbol
+
+- **Endpoint:** `POST /practice/accounts/:id/clone`
+- **Descripción:** Duplicar una rama completa
+- **Uso:** Plantillas, sucursales
+
+```bash
+curl -X POST http://localhost:3000/practice/accounts/6/clone \
+  -H "Content-Type: application/json" \
+  -d '{"newParentId": null}'
+```
+
+---
+
+### 14.11 Obtener hermanos
+
+- **Endpoint:** `GET /practice/accounts/:id/siblings`
+- **Descripción:** Cuentas al mismo nivel con el mismo padre
+
+```bash
+curl http://localhost:3000/practice/accounts/6/siblings
+```
+
+**Ejemplo:** Hermanos de "ACTIVOS CORRIENTES" (1.1):
+
+- "ACTIVOS NO CORRIENTES" (1.2)
+
+---
+
+### 14.12 Validar integridad del árbol
+
+- **Endpoint:** `GET /practice/accounts/validate/integrity`
+- **Descripción:** Detectar ciclos e inconsistencias
+- **Validaciones:**
+  1. No hay ciclos (cuenta no es su propio ancestro)
+  2. Niveles consistentes (hijo = padre.level + 1)
+  3. Raíces tienen nivel 1
+
+```bash
+curl http://localhost:3000/practice/accounts/validate/integrity
+```
+
+**Resultado esperado:**
+
+```json
+{
+  "isValid": true,
+  "errors": []
+}
+```
+
+---
+
+### 14.13 Reporte de balance jerárquico
+
+- **Endpoint:** `GET /practice/accounts/reports/hierarchical-balance`
+- **Descripción:** Balance sheet con indentación jerárquica
+- **Uso:** Reportes financieros impresos
+
+```bash
+curl http://localhost:3000/practice/accounts/reports/hierarchical-balance
+```
+
+**Resultado esperado:**
+
+```json
+[
+  {
+    "indent": 0,
+    "code": "1",
+    "name": "ACTIVOS",
+    "consolidatedBalance": 215000
+  },
+  {
+    "indent": 1,
+    "code": "1.1",
+    "name": "ACTIVOS CORRIENTES",
+    "consolidatedBalance": 125000
+  },
+  {
+    "indent": 2,
+    "code": "1.1.1",
+    "name": "EFECTIVO Y EQUIVALENTES",
+    "consolidatedBalance": 50000
+  },
+  {
+    "indent": 3,
+    "code": "1.1.1.1",
+    "name": "CAJA",
+    "consolidatedBalance": 5000
+  },
+  {
+    "indent": 3,
+    "code": "1.1.1.2",
+    "name": "BANCOS",
+    "consolidatedBalance": 45000
+  }
+]
+```
+
+---
+
+### 14.14 Cuentas más profundas
+
+- **Endpoint:** `GET /practice/accounts/deepest`
+- **Descripción:** Cuentas en el nivel máximo
+- **Uso:** Encontrar cuentas operativas
+
+```bash
+curl http://localhost:3000/practice/accounts/deepest
+```
+
+---
+
+### 14.15 Comparar dos ramas
+
+- **Endpoint:** `GET /practice/accounts/compare/:id1/:id2`
+- **Descripción:** Análisis comparativo entre ramas
+- **Uso:** Comparar "Activos" vs "Pasivos"
+
+```bash
+curl http://localhost:3000/practice/accounts/compare/1/2
+```
+
+---
+
+## CONCEPTOS CLAVE - RELACIONES RECURSIVAS
+
+### Terminología
+
+| Término                       | Definición               | Ejemplo                                       |
+| ----------------------------- | ------------------------ | --------------------------------------------- |
+| **Raíz (Root)**               | Nodo sin padre           | "ACTIVOS" (nivel 1)                           |
+| **Hoja (Leaf)**               | Nodo sin hijos           | "Banco Nacional - CC"                         |
+| **Padre (Parent)**            | Nodo del que desciendo   | "BANCOS" es padre de "Banco Nacional - CC"    |
+| **Hijo (Child)**              | Nodo que desciende de mí | "ACTIVOS CORRIENTES" es hijo de "ACTIVOS"     |
+| **Hermano (Sibling)**         | Nodo con el mismo padre  | "CAJA" y "BANCOS" son hermanos                |
+| **Ancestro (Ancestor)**       | Padre, abuelo, etc.      | "ACTIVOS" es ancestro de "Banco Nacional"     |
+| **Descendiente (Descendant)** | Hijo, nieto, etc.        | "Banco Nacional" es descendiente de "ACTIVOS" |
+| **Nivel (Level)**             | Profundidad en el árbol  | 1 = raíz, 5 = máximo en nuestro caso          |
+| **Subárbol (Subtree)**        | Rama completa            | "ACTIVOS CORRIENTES" y todos sus hijos        |
+
+### Patrones de Consulta
+
+#### Patrón 1: Navegación hacia Arriba
+
+```typescript
+// Desde hoja hasta raíz (breadcrumb)
+let current = cuenta;
+const path = [];
+while (current) {
+  path.unshift(current);
+  current = current.parent;
+}
+```
+
+#### Patrón 2: Navegación hacia Abajo
+
+```typescript
+// Todos los descendientes (recursión)
+async function getDescendants(parentId) {
+  const children = await findChildren(parentId);
+  for (const child of children) {
+    await getDescendants(child.id);
+  }
+}
+```
+
+#### Patrón 3: Include Anidado (N niveles)
+
+```typescript
+// Árbol de 3 niveles
+include: {
+  children: {
+    include: {
+      children: true;
+    }
+  }
+}
+```
+
+### Consideraciones de Performance
+
+**Problema: N+1 Queries**
+
+```typescript
+// ❌ MAL: Query por cada nivel
+for (const child of children) {
+  const grandchildren = await prisma.account.findMany({
+    where: { parentId: child.id },
+  });
+}
+```
+
+**Solución 1: Include Anidado (para pocos niveles)**
+
+```typescript
+// ✅ BIEN: Un solo query con include
+const tree = await prisma.account.findMany({
+  where: { parentId: null },
+  include: {
+    children: {
+      include: {
+        children: true,
+      },
+    },
+  },
+});
+```
+
+**Solución 2: Carga en 2 pasos (para muchos niveles)**
+
+```typescript
+// ✅ BIEN: Traer todo, construir árbol en memoria
+const allAccounts = await prisma.account.findMany();
+const tree = buildTreeInMemory(allAccounts);
+```
+
+**Solución 3: Materializar el path (para consultas frecuentes)**
+
+```prisma
+model Account {
+  // ... campos existentes
+  path String  // Ejemplo: "1/1.1/1.1.1/1.1.1.2"
+}
+```
+
+### Validaciones Críticas
+
+#### 1. Prevenir Ciclos
+
+```typescript
+// ❌ MALO: A → B → C → A (ciclo)
+// ✅ BUENO: Validar antes de mover
+const descendants = await getAllDescendants(accountId);
+if (descendants.map((d) => d.id).includes(newParentId)) {
+  throw new Error('Ciclo detectado');
+}
+```
+
+#### 2. Mantener Consistencia de Niveles
+
+```typescript
+// Al mover cuenta, actualizar nivel
+const newLevel = newParent ? newParent.level + 1 : 1;
+```
+
+#### 3. Cascada de Eliminación
+
+```prisma
+// En el schema: onDelete: Cascade
+// Al eliminar padre, se eliminan hijos automáticamente
+```
+
+### Casos de Uso Reales
+
+#### 1. Balance Consolidado
+
+```typescript
+// Suma de cuenta + todos sus descendientes
+const total =
+  cuenta.balance + descendientes.reduce((sum, d) => sum + d.balance, 0);
+```
+
+#### 2. Restricciones de Movimiento
+
+```typescript
+// Solo cuentas hoja pueden recibir movimientos
+if (cuenta.children.length > 0) {
+  throw new Error('No se pueden registrar movimientos en cuentas con hijos');
+}
+```
+
+#### 3. Reportes Jerárquicos
+
+```typescript
+// Balance sheet con indentación
+function printTree(cuenta, indent = 0) {
+  console.log(' '.repeat(indent) + cuenta.name);
+  for (const child of cuenta.children) {
+    printTree(child, indent + 2);
+  }
+}
+```
+
+---
+
+## COMPARACIÓN: PRISMA VS RAW SQL
+
+### Prisma (Declarativo)
+
+```typescript
+// ✅ Type-safe, legible
+const tree = await prisma.account.findMany({
+  where: { parentId: null },
+  include: {
+    children: {
+      include: {
+        children: true,
+      },
+    },
+  },
+});
+```
+
+### SQL Recursivo (CTE)
+
+```sql
+-- Para árboles muy profundos o complejos
+WITH RECURSIVE account_tree AS (
+  SELECT id, code, name, parentId, 1 as level
+  FROM Account
+  WHERE parentId IS NULL
+
+  UNION ALL
+
+  SELECT a.id, a.code, a.name, a.parentId, at.level + 1
+  FROM Account a
+  INNER JOIN account_tree at ON a.parentId = at.id
+)
+SELECT * FROM account_tree;
+```
+
+**Cuándo usar cada uno:**
+
+- **Prisma**: Árboles pequeños/medianos (< 1000 nodos), hasta 5 niveles
+- **Raw SQL**: Árboles grandes, profundidad variable, queries muy complejos
+
+---
+
+## EJERCICIOS PRÁCTICOS
+
+### Ejercicio 1: Crear nueva cuenta
+
+Crear "1.1.1.2.4 Banco Regional" bajo "BANCOS"
+
+### Ejercicio 2: Calcular total de ACTIVOS
+
+Sumar el balance de todas las cuentas bajo "ACTIVOS"
+
+### Ejercicio 3: Mover cuenta
+
+Mover "INVENTARIOS" de "ACTIVOS CORRIENTES" a "ACTIVOS NO CORRIENTES"
+
+### Ejercicio 4: Generar código automático
+
+Al crear hijo de "1.1.1", generar automáticamente "1.1.1.4"
+
+### Ejercicio 5: Reporte con indentación
+
+Generar reporte visual con espacios según nivel
+
+---
+
+## RESUMEN FINAL
+
+**Relaciones Recursivas son ideales para:**
+
+- ✅ Estructuras jerárquicas naturales
+- ✅ Profundidad conocida o limitada
+- ✅ Navegación arriba/abajo del árbol
+- ✅ Type safety con TypeScript
+
+**Consideraciones:**
+
+- ⚠️ Performance en árboles muy profundos
+- ⚠️ Cuidado con ciclos infinitos
+- ⚠️ Validar integridad del árbol
+- ⚠️ Considerar Raw SQL para casos extremos
+
+**Próximos pasos:**
+
+- Implementar caché para queries frecuentes
+- Agregar column "path" para búsquedas rápidas
+- Implementar triggers para mantener consistencia
+- Considerar Nested Sets para lecturas intensivas

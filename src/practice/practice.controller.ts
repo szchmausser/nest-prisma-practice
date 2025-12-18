@@ -1311,6 +1311,8 @@ export class PracticeController {
 
   /**
    * 11.13 Posts con múltiples categorías
+   * Filtra posts que tengan al menos N categorías asociadas
+   * Parámetro: min = cantidad mínima de categorías requeridas
    */
   @Get('filter/posts-multiple-categories/:min')
   findPostsWithMultipleCategories(@Param('min', ParseIntPipe) min: number) {
@@ -1469,5 +1471,270 @@ export class PracticeController {
     @Query('limit', ParseIntPipe) limit: number = 10,
   ) {
     return this.practiceService.getTrendingPosts(days, limit);
+  }
+
+  // ==========================================
+  // NIVEL 13 - RELACIONES RECURSIVAS BÁSICAS
+  // ==========================================
+
+  /**
+   * 13.1 Todas las cuentas (lista plana)
+   */
+  @Get('accounts/all')
+  findAllAccounts() {
+    return this.practiceService.findAllAccounts();
+  }
+
+  /**
+   * 13.2 Cuentas raíz (nivel 1)
+   */
+  @Get('accounts/root')
+  findRootAccounts() {
+    return this.practiceService.findRootAccounts();
+  }
+
+  /**
+   * 13.3 Cuenta con hijos directos
+   */
+  @Get('accounts/:id/with-children')
+  findAccountWithChildren(@Param('id', ParseIntPipe) accountId: number) {
+    return this.practiceService.findAccountWithChildren(accountId);
+  }
+
+  /**
+   * 13.4 Cuenta con su padre
+   */
+  @Get('accounts/:id/with-parent')
+  findAccountWithParent(@Param('id', ParseIntPipe) accountId: number) {
+    return this.practiceService.findAccountWithParent(accountId);
+  }
+
+  /**
+   * 13.5 Cuenta con padre e hijos
+   */
+  @Get('accounts/:id/context')
+  findAccountWithParentAndChildren(
+    @Param('id', ParseIntPipe) accountId: number,
+  ) {
+    return this.practiceService.findAccountWithParentAndChildren(accountId);
+  }
+
+  /**
+   * 13.6 Cuentas por nivel
+   */
+  @Get('accounts/level/:level')
+  findAccountsByLevel(@Param('level', ParseIntPipe) level: number) {
+    return this.practiceService.findAccountsByLevel(level);
+  }
+
+  /**
+   * 13.7 Cuentas por tipo
+   */
+  @Get('accounts/type/:type')
+  findAccountsByType(@Param('type') type: string) {
+    return this.practiceService.findAccountsByType(type);
+  }
+
+  /**
+   * 13.8 Árbol de 2 niveles
+   */
+  @Get('accounts/tree/two-levels')
+  findAccountTreeTwoLevels() {
+    return this.practiceService.findAccountTreeTwoLevels();
+  }
+
+  /**
+   * 13.9 Árbol de 3 niveles
+   */
+  @Get('accounts/tree/three-levels')
+  findAccountTreeThreeLevels() {
+    return this.practiceService.findAccountTreeThreeLevels();
+  }
+
+  /**
+   * 13.10 Árbol completo (5 niveles)
+   */
+  @Get('accounts/tree/complete')
+  findAccountTreeComplete() {
+    return this.practiceService.findAccountTreeComplete();
+  }
+
+  /**
+   * 13.11 Contar hijos directos
+   */
+  @Get('accounts/:id/count-children')
+  countDirectChildren(@Param('id', ParseIntPipe) accountId: number) {
+    return this.practiceService.countDirectChildren(accountId);
+  }
+
+  /**
+   * 13.12 Verificar si tiene hijos
+   */
+  @Get('accounts/:id/has-children')
+  accountHasChildren(@Param('id', ParseIntPipe) accountId: number) {
+    return this.practiceService.accountHasChildren(accountId);
+  }
+
+  /**
+   * 13.13 Cuentas hoja (sin hijos)
+   */
+  @Get('accounts/leaf')
+  findLeafAccounts() {
+    return this.practiceService.findLeafAccounts();
+  }
+
+  /**
+   * 13.14 Cuentas no-hoja (con hijos)
+   */
+  @Get('accounts/non-leaf')
+  findNonLeafAccounts() {
+    return this.practiceService.findNonLeafAccounts();
+  }
+
+  /**
+   * 13.15 Buscar por código
+   */
+  @Get('accounts/code/:code')
+  findAccountByCode(@Param('code') code: string) {
+    return this.practiceService.findAccountByCode(code);
+  }
+
+  // ==========================================
+  // NIVEL 14 - RELACIONES RECURSIVAS AVANZADAS
+  // ==========================================
+
+  /**
+   * 14.1 Ruta completa (breadcrumb)
+   */
+  @Get('accounts/:id/path')
+  getAccountPath(@Param('id', ParseIntPipe) accountId: number) {
+    return this.practiceService.getAccountPath(accountId);
+  }
+
+  /**
+   * 14.2 Todos los descendientes
+   */
+  @Get('accounts/:id/descendants')
+  getAllDescendants(@Param('id', ParseIntPipe) accountId: number) {
+    return this.practiceService.getAllDescendants(accountId);
+  }
+
+  /**
+   * 14.3 Todos los ancestros
+   */
+  @Get('accounts/:id/ancestors')
+  getAllAncestors(@Param('id', ParseIntPipe) accountId: number) {
+    return this.practiceService.getAllAncestors(accountId);
+  }
+
+  /**
+   * 14.4 Balance consolidado
+   */
+  @Get('accounts/:id/consolidated-balance')
+  getConsolidatedBalance(@Param('id', ParseIntPipe) accountId: number) {
+    return this.practiceService.getConsolidatedBalance(accountId);
+  }
+
+  /**
+   * 14.5 Árbol con profundidad máxima
+   */
+  @Get('accounts/tree/max-depth/:depth')
+  getAccountTreeWithMaxDepth(@Param('depth', ParseIntPipe) maxDepth: number) {
+    return this.practiceService.getAccountTreeWithMaxDepth(maxDepth);
+  }
+
+  /**
+   * 14.6 Mover cuenta a nuevo padre
+   */
+  @Patch('accounts/:id/move')
+  moveAccountToNewParent(
+    @Param('id', ParseIntPipe) accountId: number,
+    @Body() data: { newParentId: number | null },
+  ) {
+    return this.practiceService.moveAccountToNewParent(
+      accountId,
+      data.newParentId,
+    );
+  }
+
+  /**
+   * 14.7 Profundidad máxima del árbol
+   */
+  @Get('accounts/tree/max-depth')
+  getMaxTreeDepth() {
+    return this.practiceService.getMaxTreeDepth();
+  }
+
+  /**
+   * 14.8 Estadísticas por nivel
+   */
+  @Get('accounts/stats/by-level')
+  getStatsByLevel() {
+    return this.practiceService.getStatsByLevel();
+  }
+
+  /**
+   * 14.9 Buscar en subárbol
+   */
+  @Get('accounts/:id/search/:term')
+  searchInSubtree(
+    @Param('id', ParseIntPipe) rootAccountId: number,
+    @Param('term') searchTerm: string,
+  ) {
+    return this.practiceService.searchInSubtree(rootAccountId, searchTerm);
+  }
+
+  /**
+   * 14.10 Clonar subárbol
+   */
+  @Post('accounts/:id/clone')
+  cloneSubtree(
+    @Param('id', ParseIntPipe) accountId: number,
+    @Body() data: { newParentId: number | null },
+  ) {
+    return this.practiceService.cloneSubtree(accountId, data.newParentId);
+  }
+
+  /**
+   * 14.11 Obtener hermanos
+   */
+  @Get('accounts/:id/siblings')
+  getAccountSiblings(@Param('id', ParseIntPipe) accountId: number) {
+    return this.practiceService.getAccountSiblings(accountId);
+  }
+
+  /**
+   * 14.12 Validar integridad del árbol
+   */
+  @Get('accounts/validate/integrity')
+  validateTreeIntegrity() {
+    return this.practiceService.validateTreeIntegrity();
+  }
+
+  /**
+   * 14.13 Reporte de balance jerárquico
+   */
+  @Get('accounts/reports/hierarchical-balance')
+  getHierarchicalBalanceReport() {
+    return this.practiceService.getHierarchicalBalanceReport();
+  }
+
+  /**
+   * 14.14 Cuentas más profundas
+   */
+  @Get('accounts/deepest')
+  getDeepestAccounts() {
+    return this.practiceService.getDeepestAccounts();
+  }
+
+  /**
+   * 14.15 Comparar dos ramas
+   */
+  @Get('accounts/compare/:id1/:id2')
+  compareBranches(
+    @Param('id1', ParseIntPipe) accountId1: number,
+    @Param('id2', ParseIntPipe) accountId2: number,
+  ) {
+    return this.practiceService.compareBranches(accountId1, accountId2);
   }
 }
